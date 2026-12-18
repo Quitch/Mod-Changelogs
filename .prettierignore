@@ -1,2 +1,4 @@
 node_modules
 package-lock.json
+# Cut from real changelogs: the parser must read them as their authors wrote them.
+test/fixtures

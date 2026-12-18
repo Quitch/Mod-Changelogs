@@ -51,6 +51,33 @@ stock panel goes transparent (`panel-empty`), as it does for the stock tabs.
   binds it with `text:`. Stock translates `<loc>` elements once, in `boot_suffix.js`,
   before scene mods load, so a `<loc>` in the inserted markup would never be translated.
 
+## The parser
+
+`changelog_core.js` turns a changelog into entries, and an entry's body into blocks. It
+has no DOM or engine access, so Node tests it against fixtures cut from real changelogs:
+Quitch's mods, Second Wave, Sandbox Utilities, and Icarus Maps. The fixtures keep their
+authors' formatting, so Prettier and markdownlint skip `test/fixtures`. A file parses the
+same with `\n`, `\r\n`, or `\r` line ends, and with or without a byte order mark.
+
+- **Entries.** An entry starts at each `##` heading, or at each `#` heading when the file
+  has no `##`, as Icarus Maps' has not. A heading inside fenced code does not count. Text
+  before the first entry, such as the file's `# CHANGELOG` and an introduction, is left
+  out. A file with text but no heading is one entry with no heading.
+- **Headings.** A version at the start of the heading (`v1.2.0`, `[1.2.0]`, `1.2.0`,
+  `1.2.0-beta.1`, `v2`) and a date anywhere in it (`YYYY-MM-DD` or `YYYY/MM/DD`, kept as
+  `YYYY-MM-DD`) are taken out. What is left, without separators, is the title, such as
+  `Unreleased`. A date in another form stays in the title: GWO's `v4.0.2 - 2020-08-1` has
+  the version `4.0.2` and the title `2020-08-1`.
+- **Body.** A subset of CommonMark: headings; bullet and numbered lists, nested by
+  indentation, with lazy continuation lines; paragraphs; and fenced code. Inside them:
+  bold, italic, code spans, backslash escapes, and `http` and `https` links, written as
+  `[text](url)`, `<url>`, or a bare address. Anything else stays as the text it is written
+  as: block quotes, tables, HTML, images, and links to other schemes. The result is a tree
+  of plain objects, never HTML.
+- **Cost.** GWO's 156 KB changelog splits into 347 entries in 1.4 ms on CEF and 3.9 ms on
+  Coherent, and parsing every one of their bodies takes 6 ms and 23 ms. The view parses a
+  body only when it first shows it.
+
 ## Accessibility (WCAG 2.2 AAA)
 
 - **1.4.6 contrast:** every element that carries text draws its own solid background, so
@@ -108,3 +135,5 @@ Coherent:
    Enter toggles it once.
 5. The menu opens on NEWS after a restart, even when CHANGELOGS was last open.
 6. No new errors in the client log.
+7. The parser, run in the page on real changelogs read through `coui:`, gives the same
+   entries and blocks as Node does on the same files.
