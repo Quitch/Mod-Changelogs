@@ -115,6 +115,39 @@ describe("sources", () => {
     );
   });
 
+  it("keeps a mod whose identifier is the name of an Object member", () => {
+    const names = ["constructor", "__proto__", "toString", "hasOwnProperty"];
+    const found = core.sources(
+      names
+        .map((name) => folder(name, name))
+        .concat([folder("__proto__", "Again")])
+    );
+    assert.deepEqual(
+      found.map((mod) => mod.identifier),
+      names
+    );
+  });
+
+  it("drops a read whose path has a lone surrogate, which no URL can hold", () => {
+    assert.deepEqual(core.sources([folder("a", "Bad\ud800")]), []);
+    assert.deepEqual(
+      core.sources([
+        zip("s", "server", { installedPath: "/download/\udc00.zip" }),
+      ]),
+      []
+    );
+    assert.deepEqual(
+      core.sources([
+        zip("c", "client", { mountPath: "/client_mods/\ud800/" }),
+      ])[0].reads,
+      [{ type: "zip", path: "/download/c.zip", url: "coui://download/c.zip" }]
+    );
+    assert.equal(
+      core.sources([folder("a", "\ud83d\ude00")])[0].reads[0].url,
+      "coui://client_mods/%F0%9F%98%80/CHANGELOG.md"
+    );
+  });
+
   it("fills in a missing name, version, date, or timestamp", () => {
     const [mod] = core.sources([
       folder("a", "A", {

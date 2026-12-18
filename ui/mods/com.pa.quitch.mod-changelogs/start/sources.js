@@ -6,18 +6,34 @@ var modChangelogsLoad = (function () {
   }
 
   // Community Mods loads its list from IndexedDB after the page starts.
-  // installedModsLoaded resolves once it has, or after 15 s; it never rejects.
+  // installedModsLoaded resolves once it has, or with false after 15 s while
+  // the list may still be loading; then wait for the list itself.
   function records() {
     var mods = window.CommunityModsManager;
+    var deferred = $.Deferred();
     if (!mods || typeof mods.installedModsLoaded !== "function") {
       console.log(
         "Mod Changelogs: Community Mods is missing, so no mod is read"
       );
       return resolved([]);
     }
-    return mods.installedModsLoaded().then(function () {
-      return mods.installedMods();
+    function list() {
+      deferred.resolve(mods.installedMods());
+    }
+    mods.installedModsLoaded().done(function (loaded) {
+      var ready = mods.installedMods.ready;
+      if (
+        !loaded &&
+        ready &&
+        typeof ready.state === "function" &&
+        ready.state() === "pending"
+      ) {
+        ready.always(list);
+      } else {
+        list();
+      }
     });
+    return deferred.promise();
   }
 
   // CEF logs an error for each coui: read that 404s, so check first.

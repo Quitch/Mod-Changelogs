@@ -6,26 +6,27 @@ var modChangelogsSources = (function () {
   }
 
   // A path from Community Mods, one segment at a time, so a `#`, `?` or `%` in a
-  // folder name stays part of the path. coui: decodes the escapes.
-  function url(path) {
-    return (
-      "coui:/" +
-      path
-        .split("/")
-        .map(function (segment) {
-          return encodeURIComponent(segment);
-        })
-        .join("/")
-    );
+  // folder name stays part of the path. coui: decodes the escapes. A lone
+  // surrogate has no URL form: encodeURIComponent throws, and there is no read.
+  function read(type, path) {
+    var link;
+    try {
+      link =
+        "coui:/" +
+        path
+          .split("/")
+          .map(function (segment) {
+            return encodeURIComponent(segment);
+          })
+          .join("/");
+    } catch (error) {
+      return null;
+    }
+    return { type: type, path: path, url: link };
   }
 
   function isFolder(path) {
     return path.charAt(0) === "/" && path.charAt(path.length - 1) === "/";
-  }
-
-  function file(folder) {
-    var path = folder + "CHANGELOG.md";
-    return { type: "file", path: path, url: url(path) };
   }
 
   // Where a mod's changelog can be read, in the order to try. Folder mods and
@@ -34,16 +35,20 @@ var modChangelogsSources = (function () {
   function reads(record) {
     var installed = text(record.installedPath);
     var mount = text(record.mountPath);
+    var tries = [];
     if (record.fileSystem) {
-      return isFolder(installed) ? [file(installed)] : [];
+      if (isFolder(installed)) {
+        tries = [read("file", installed + "CHANGELOG.md")];
+      }
+    } else if (installed.charAt(0) === "/") {
+      tries =
+        record.context === "client" && isFolder(mount)
+          ? [read("file", mount + "CHANGELOG.md"), read("zip", installed)]
+          : [read("zip", installed)];
     }
-    if (installed.charAt(0) !== "/") {
-      return [];
-    }
-    var zip = { type: "zip", path: installed, url: url(installed) };
-    return record.context === "client" && isFolder(mount)
-      ? [file(mount), zip]
-      : [zip];
+    return tries.filter(function (entry) {
+      return entry !== null;
+    });
   }
 
   // The enabled mods, each with where its changelog may be. Records come from
@@ -59,10 +64,11 @@ var modChangelogsSources = (function () {
       }
       identifier = text(record.identifier);
       tries = reads(record);
-      if (identifier === "" || tries.length === 0 || seen[identifier]) {
+      // The prefix keeps `constructor` and `__proto__` off Object.prototype.
+      if (identifier === "" || tries.length === 0 || seen["#" + identifier]) {
         return;
       }
-      seen[identifier] = true;
+      seen["#" + identifier] = true;
       out.push({
         identifier: identifier,
         name: text(record.display_name) || identifier,
