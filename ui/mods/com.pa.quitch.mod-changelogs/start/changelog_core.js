@@ -6,7 +6,7 @@ var modChangelogsChangelog = (function () {
   var PAIRS = { "(": ")", "[": "]" };
   var HEADING = /^ {0,3}(#{1,6})(?=[ \t]|$)/;
   var FENCE = /^( {0,3})(`{3,}|~{3,})/;
-  var ITEM = /^( *)([-*+]|(\d{1,9})([.)]))(?=[ \t]|$)/;
+  var ITEM = /^( {0,3})([-*+]|(\d{1,9})([.)]))(?=[ \t]|$)/;
   var DEFINITION = /^ {0,3}\[[^\]]+\]:[ \t]*<?https?:\/\/[^\s<>]+>?/i;
   var DEFINITION_TITLE = /^(?:"[^"]*"|'[^']*'|\([^)]*\))$/;
   var DATE = /(^|\D)(\d{4})([-/])(\d{2})\3(\d{2})(?!\d)/;
@@ -163,8 +163,7 @@ var modChangelogsChangelog = (function () {
     );
   }
 
-  // A link reference definition, as Keep a Changelog ends a file with. Links
-  // here are inline only, so a definition is left out.
+  // A link reference definition, as Keep a Changelog ends a file with.
   function definition(line) {
     var match = DEFINITION.exec(line);
     var rest;
@@ -281,7 +280,7 @@ var modChangelogsChangelog = (function () {
     while (i < lines.length) {
       fenced = fence(lines[i]);
       head = heading(lines[i]);
-      if (isBlank(lines[i]) || definition(lines[i])) {
+      if (isBlank(lines[i])) {
         i++;
       } else if (fenced) {
         i = fenceClose(lines, i, fenced) + 1;
@@ -291,7 +290,7 @@ var modChangelogsChangelog = (function () {
         }
         i++;
       } else if (item(lines[i])) {
-        i = listItems(lines, i).next;
+        i = listItems(lines, i, 0).next;
       } else {
         i = paragraphEnd(lines, i);
       }
@@ -346,57 +345,83 @@ var modChangelogsChangelog = (function () {
     return close + 1;
   }
 
-  // Follows an item's content one line at a time: the fence still open after
-  // `line`, and whether `line` is paragraph text that a lazy line can continue.
-  function follow(open, line) {
-    var text = line;
-    var inner;
-    var opened;
-    if (open) {
-      return { open: closesFence(line, open) ? null : open, paragraph: false };
-    }
-    inner = item(text);
-    while (inner) {
-      text = inner.text;
-      inner = item(text);
-    }
-    opened = fence(text);
-    return {
-      open: opened,
-      paragraph: !opened && !heading(text) && !isBlank(text),
-    };
+  function startsBlock(line) {
+    return (
+      heading(line) !== null || fence(line) !== null || item(line) !== null
+    );
   }
 
-  // Whether `line`, not indented, continues the paragraph the item ends with: it
-  // must start no block of its own, and not the item's next sibling.
-  function lazy(line, first) {
-    var next = item(line);
-    return !interrupts(line) && !(next && sameList(next, first));
+  // Opens the blocks that `text` starts in the innermost level: the items it
+  // nests, then a fence, a heading, or paragraph text.
+  function start(levels, text, depth) {
+    var top = levels[levels.length - 1];
+    var rest = text;
+    var inner = depth + levels.length < NESTING ? item(rest) : null;
+    while (inner) {
+      top = { column: top.column + inner.offset, open: null, paragraph: false };
+      levels.push(top);
+      rest = inner.text;
+      inner = depth + levels.length < NESTING ? item(rest) : null;
+    }
+    top.open = fence(rest);
+    top.paragraph = !top.open && !heading(rest) && !isBlank(rest);
+  }
+
+  // Follows an item's content, one line that is not blank at a time, as `blocks`
+  // will read it. Each level
+  // is the item or an item open inside it: the column its content starts at,
+  // the fence open in it, and whether its last line is paragraph text.
+  function follow(levels, line, depth) {
+    var top = levels[levels.length - 1];
+    var k = levels.length - 1;
+    var text;
+    while (k > 0 && indentOf(line) < levels[k].column) {
+      k--;
+    }
+    if (k < levels.length - 1) {
+      // Too little indented for the inner items, the line still continues
+      // their paragraph unless it starts a block of its own.
+      if (top.paragraph && !startsBlock(line.slice(levels[k].column))) {
+        return;
+      }
+      levels.splice(k + 1);
+      top = levels[k];
+      top.paragraph = false;
+    }
+    text = line.slice(top.column);
+    if (top.open) {
+      top.open = closesFence(text, top.open) ? null : top.open;
+    } else if (!top.paragraph || interrupts(text)) {
+      start(levels, text, depth);
+    }
   }
 
   // The content of the item that starts at `at`, without its marker or
-  // indentation, and the line after the item.
-  function itemLines(lines, at, first) {
+  // indentation, and the line after the item. `depth` is the list's.
+  function itemLines(lines, at, first, depth) {
     var content = [first.text];
-    var state = follow(null, first.text);
+    var levels = [{ column: 0, open: null, paragraph: false }];
+    var top;
     var blanks = 0;
     var i = at + 1;
     var line;
+    start(levels, first.text, depth);
     while (i < lines.length) {
       line = lines[i];
+      top = levels[levels.length - 1];
       if (isBlank(line)) {
         blanks++;
+        top.paragraph = false;
       } else if (indentOf(line) >= first.offset) {
         for (; blanks > 0; blanks--) {
           content.push("");
         }
         content.push(line.slice(first.offset));
-        state = follow(state.open, line.slice(first.offset));
-      } else if (blanks === 0 && state.paragraph && lazy(line, first)) {
-        // Joined to the line before, the lazy line stays in that paragraph
-        // however deep the item nests it.
-        content[content.length - 1] =
-          trimWith(content[content.length - 1], SPACE) + " " + line.trim();
+        follow(levels, line.slice(first.offset), depth);
+      } else if (top.paragraph && !startsBlock(line)) {
+        // A lazy line. Indented past the innermost open item, it continues
+        // that item's paragraph however deep the item is.
+        content.push(spaces(top.column + 4) + line.trim());
       } else {
         break;
       }
@@ -405,14 +430,14 @@ var modChangelogsChangelog = (function () {
     return { content: content, next: i };
   }
 
-  function listItems(lines, at) {
+  function listItems(lines, at, depth) {
     var first = item(lines[at]);
     var items = [];
     var next = first;
     var i = at;
     var taken;
     while (next && sameList(next, first)) {
-      taken = itemLines(lines, i, next);
+      taken = itemLines(lines, i, next, depth);
       items.push(taken.content);
       i = taken.next;
       next = i < lines.length ? item(lines[i]) : null;
@@ -421,7 +446,7 @@ var modChangelogsChangelog = (function () {
   }
 
   function list(lines, at, out, depth) {
-    var found = listItems(lines, at);
+    var found = listItems(lines, at, depth);
     out.push({
       type: "list",
       ordered: found.first.ordered,
@@ -441,12 +466,26 @@ var modChangelogsChangelog = (function () {
     return i;
   }
 
+  // Link reference definitions at the start of a paragraph are left out:
+  // links here are inline only.
   function paragraph(lines, at, out) {
     var end = paragraphEnd(lines, at);
-    var text = lines.slice(at, end).map(function (line) {
-      return line.trim();
-    });
-    out.push({ type: "paragraph", inline: parseInline(text.join(" ")) });
+    var text = lines.slice(at, end);
+    while (text.length > 0 && definition(text[0])) {
+      text.shift();
+    }
+    if (text.length > 0) {
+      out.push({
+        type: "paragraph",
+        inline: parseInline(
+          text
+            .map(function (line) {
+              return line.trim();
+            })
+            .join(" ")
+        ),
+      });
+    }
     return end;
   }
 
@@ -458,7 +497,7 @@ var modChangelogsChangelog = (function () {
     while (i < lines.length) {
       fenced = fence(lines[i]);
       head = heading(lines[i]);
-      if (isBlank(lines[i]) || definition(lines[i])) {
+      if (isBlank(lines[i])) {
         i++;
       } else if (fenced) {
         i = code(lines, i, fenced, out);

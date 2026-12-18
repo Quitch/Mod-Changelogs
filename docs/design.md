@@ -73,7 +73,9 @@ same with `\n`, `\r\n`, or `\r` line ends, and with or without a byte order mark
   another form stays in the title: GWO's `v4.0.2 - 2020-08-1` has the version `4.0.2`
   and the title `2020-08-1`.
 - **Body.** A subset of CommonMark: headings; bullet and numbered lists, nested by
-  indentation, with lazy continuation lines; paragraphs; and fenced code. Link reference
+  indentation, with lazy continuation lines; paragraphs; and fenced code. Where
+  implementations differ, it follows micromark, the CommonMark reference: a line that
+  starts with an item marker, such as `2024. Big year`, starts a list. Link reference
   definitions, which Keep a Changelog ends a file with, are left out. Inside the blocks:
   bold, italic, code spans, backslash escapes, and `http` and `https` links, written as
   `[text](url)`, `<url>`, or a bare address. Bold and italic follow CommonMark's
@@ -87,6 +89,7 @@ same with `\n`, `\r\n`, or `\r` line ends, and with or without a byte order mark
   16 ms on Coherent, and parsing every one of their bodies takes 5 to 6 ms and 11 to
   28 ms. The view parses a body only when it first shows it. Unclosed brackets and
   emphasis marks cost one pass, not one each: 60 KB of `*a` parses in under 15 ms on
+  both. Lazy lines are read once each: 100,000 of them, 200 KB, parse in under 45 ms on
   both.
 
 ## Accessibility (WCAG 2.2 AAA)

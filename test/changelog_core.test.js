@@ -301,7 +301,7 @@ describe("parseBlocks", () => {
   });
 
   it("reads numbered lists and their start", () => {
-    assert.deepEqual(core.parseBlocks("3. three\n\n4) four\n"), [
+    assert.deepEqual(core.parseBlocks("3. three\n4) four\n"), [
       {
         type: "list",
         ordered: true,
@@ -346,16 +346,14 @@ describe("parseBlocks", () => {
     ]);
   });
 
-  it("continues an item's paragraph with a line that cannot start a list", () => {
+  it("starts a list at an item marker that is not indented, from any number", () => {
     assert.deepEqual(core.parseBlocks("- Raised it in\n2024. Big year"), [
-      bullets([paragraph(text("Raised it in 2024. Big year"))]),
-    ]);
-    assert.deepEqual(core.parseBlocks("3. three\n4) four"), [
+      bullets([paragraph(text("Raised it in"))]),
       {
         type: "list",
         ordered: true,
-        start: 3,
-        items: [{ blocks: [paragraph(text("three 4) four"))] }],
+        start: 2024,
+        items: [{ blocks: [paragraph(text("Big year"))] }],
       },
     ]);
   });
@@ -364,6 +362,34 @@ describe("parseBlocks", () => {
     assert.deepEqual(core.parseBlocks("- a\n  - b\nc"), [
       bullets([paragraph(text("a")), bullets([paragraph(text("b c"))])]),
     ]);
+    assert.deepEqual(core.parseBlocks("- a\n  - b\n  c\n  - d\n\n  e"), [
+      bullets([
+        paragraph(text("a")),
+        bullets([paragraph(text("b c"))], [paragraph(text("d"))]),
+        paragraph(text("e")),
+      ]),
+    ]);
+    assert.deepEqual(
+      core.parseBlocks(
+        "- a\n  - b\n    - c\n      d\nlazy one\n     ## lazy two"
+      ),
+      [
+        bullets([
+          paragraph(text("a")),
+          bullets([
+            paragraph(text("b")),
+            bullets([paragraph(text("c d lazy one"))]),
+            { type: "heading", level: 2, inline: [text("lazy two")] },
+          ]),
+        ]),
+      ]
+    );
+  });
+
+  it("reads lazy lines in linear time", () => {
+    const markdown = "- a\n" + "x\n".repeat(100000);
+    assert.ok(timed(() => core.split(markdown)) < 1000);
+    assert.ok(timed(() => core.parseBlocks(markdown)) < 1000);
   });
 
   it("does not continue an item that ends with a heading or code", () => {
@@ -378,6 +404,23 @@ describe("parseBlocks", () => {
     assert.deepEqual(core.parseBlocks("- ```\n  code\n  ```\nmore"), [
       bullets([{ type: "code", info: "", text: "code" }]),
       paragraph(text("more")),
+    ]);
+    const [list, after] = core.parseBlocks(
+      "- a\n  - b\n    - c\n      ```\n      x\n      ```\nNext para"
+    );
+    assert.deepEqual(
+      list.items[0].blocks[1].items[0].blocks[1].items[0].blocks,
+      [paragraph(text("c")), { type: "code", info: "", text: "x" }]
+    );
+    assert.deepEqual(after, paragraph(text("Next para")));
+  });
+
+  it("reads a marker indented four spaces past its container as text", () => {
+    assert.deepEqual(core.parseBlocks("text\n    - x"), [
+      paragraph(text("text - x")),
+    ]);
+    assert.deepEqual(core.parseBlocks("- a\n      - b"), [
+      bullets([paragraph(text("a - b"))]),
     ]);
   });
 
@@ -452,6 +495,12 @@ describe("parseBlocks", () => {
     ]);
     assert.deepEqual(core.parseBlocks("Fixed:\n[1]: https://x.y"), [
       paragraph(text("Fixed: [1]: "), link("https://x.y", text("https://x.y"))),
+    ]);
+    assert.deepEqual(core.parseBlocks("[a]: https://x.y\n2024. b"), [
+      paragraph(text("2024. b")),
+    ]);
+    assert.deepEqual(core.parseBlocks("- [a]: https://x.co\nfoo"), [
+      bullets([paragraph(text("foo"))]),
     ]);
   });
 
