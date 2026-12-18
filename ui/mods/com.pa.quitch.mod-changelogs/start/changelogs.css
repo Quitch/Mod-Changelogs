@@ -1,3 +1,11 @@
+/* The tab is a button, for its keyboard handling. This clears the native look
+   and the background global.css gives every button, so the stock tab strip
+   shows, as it does behind the stock tabs. Stock :hover and :active still win. */
+.mod-changelogs-tab {
+  -webkit-appearance: none;
+  background: transparent;
+}
+
 /* The longest tab label. Chrome 40 shrinks a flex item below its text, and the
    stock tabs have no side padding. */
 #left-panel-tabs .mod-changelogs-tab {

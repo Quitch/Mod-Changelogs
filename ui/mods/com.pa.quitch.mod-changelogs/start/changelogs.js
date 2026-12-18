@@ -20,13 +20,11 @@
   model.modChangelogs = {
     showing: showing,
     toggle: toggle,
-    // Knockout cancels the key's default action unless the handler returns true.
+    // A held Enter clicks a button on every repeat. Knockout cancels the key's
+    // default action, the click, unless the handler returns true.
     keydown: function (data, event) {
-      if (event.keyCode === 13 || event.keyCode === 32) {
-        toggle();
-        return false;
-      }
-      return true;
+      var native = event.originalEvent || event;
+      return !(event.keyCode === 13 && native.repeat);
     },
     text: {
       tab: loc("!LOC:CHANGELOGS"),

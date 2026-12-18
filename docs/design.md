@@ -37,7 +37,12 @@ stock panel goes transparent (`panel-empty`), as it does for the stock tabs.
   between two labels is 6.2px.
 - **Styling.** The tab reuses the stock `left-tab` and `left-tab-active` classes, because
   stock declares the active colours `!important`. Everything else uses the mod's own
-  `mod-changelogs` names, so no rule ties with a stock selector.
+  `mod-changelogs` names, so no rule ties with a stock selector. The tab is a `<button>`
+  (see Accessibility), so `global.css` gives it the stock button background. A
+  `.mod-changelogs-tab` rule clears it to `transparent` and turns off the native button
+  look: that outranks `button` but not the stock `:hover` and `:active` backgrounds. On
+  both backends its computed style matches the NEWS tab at rest, on hover, held, and
+  selected, apart from the side padding and `min-width` above and the last tab's border.
 - **Text.** Every string goes through `loc("!LOC:…")` in `changelogs.js`, and the markup
   binds it with `text:`. Stock translates `<loc>` elements once, in `boot_suffix.js`,
   before scene mods load, so a `<loc>` in the inserted markup would never be translated.
@@ -47,15 +52,19 @@ stock panel goes transparent (`panel-empty`), as it does for the stock tabs.
 - **1.4.6 contrast:** every element that carries text draws its own solid background, so
   its contrast does not depend on the menu art behind the panel. `test/contrast.test.js`
   reads `changelogs.css`, fails on any background or text colour that is not solid hex,
-  and fails below 7:1 for any text colour against any background. Current values:
+  and fails below 7:1 for any text colour against any background. The tab is the one
+  exception: it keeps the stock tab colours, so its rule may set only a `transparent`
+  background and no text colour, and the test checks that. Current values:
 
   | Use       | Colour    | Ratio on `#031820` |
   | --------- | --------- | ------------------ |
   | Body text | `#d2fffd` | 16.85:1            |
 
-- **2.1.1 keyboard / 4.1.2 name, role, value:** the tab is `role="button"` with
-  `tabindex="0"`, so Tab reaches it, and Enter or Space toggles it, as a click does.
-  `aria-pressed` follows the panel. The stock tabs are plain `div`s that no key reaches.
+- **2.1.1 keyboard / 4.1.2 name, role, value:** the tab is a native `<button>`, so Tab
+  reaches it and Enter or Space clicks it, as with any button. The mod's only key handler
+  cancels a held Enter's repeats, which would otherwise open and close the panel at the
+  key-repeat rate; a held Space clicks once, on release. `aria-pressed` follows the
+  panel. The stock tabs are plain `div`s that no key reaches.
   Stock removes every focus outline (`*:focus { outline: none }` in `global.css`), so
   focus is not visible here either; the mod keeps the stock look.
 - **2.2.2 / 2.3.3 motion:** no animation, transition, or flashing.
@@ -91,6 +100,7 @@ Coherent:
 2. CHANGELOGS shows the panel and marks the tab active. NEWS or RANKINGS hides it, and
    CHANGELOGS hides theirs.
 3. CHANGELOGS again empties the panel, as the stock tabs do.
-4. Tab moves focus to CHANGELOGS, and Enter or Space opens and closes the panel.
+4. Tab moves focus to CHANGELOGS, and Enter or Space opens and closes the panel. A held
+   Enter toggles it once.
 5. The menu opens on NEWS after a restart, even when CHANGELOGS was last open.
 6. No new errors in the client log.

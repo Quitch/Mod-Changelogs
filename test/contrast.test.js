@@ -2,7 +2,9 @@
 
 // WCAG 2.2 AAA text contrast (1.4.6): every text colour reaches 7:1 against
 // every background the stylesheet draws. Both must be solid hex, so the ratio
-// does not depend on the menu art behind the panel. See docs/design.md.
+// does not depend on the menu art behind the panel. The one exception is the
+// tab, which keeps the stock tab look: it clears its button background to
+// transparent and takes its text colour from stock. See docs/design.md.
 
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
@@ -41,24 +43,46 @@ function ratio(a, b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-function values(property) {
+function values(property, text) {
   const pattern = new RegExp(
     String.raw`(?:^|[;{\s])` + property + String.raw`\s*:\s*([^;}]+)`,
     "gi"
   );
-  return [...css.matchAll(pattern)].map((m) => m[1].trim());
+  return [...text.matchAll(pattern)].map((m) => m[1].trim());
 }
 
+const rules = [
+  ...css.replaceAll(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^}]*)\}/g),
+].map((m) => ({ selector: m[1].trim(), body: m[2] }));
+
+const BACKGROUND = "background(?:-color)?";
 const SOLID = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+const TAB = "mod-changelogs-tab";
 
 describe("stylesheet contrast", () => {
-  const backgrounds = values("background(?:-color)?");
-  const colours = values("color");
+  const backgrounds = values(BACKGROUND, css).filter(
+    (v) => v !== "transparent"
+  );
+  const colours = values("color", css);
 
-  it("draws only solid hex backgrounds", () => {
+  it("draws only solid hex backgrounds, apart from clearing the tab's", () => {
     assert.ok(backgrounds.length > 0);
-    for (const background of backgrounds) {
-      assert.match(background, SOLID);
+    for (const rule of rules) {
+      for (const background of values(BACKGROUND, rule.body)) {
+        if (background === "transparent") {
+          assert.equal(rule.selector, "." + TAB);
+        } else {
+          assert.match(background, SOLID);
+        }
+      }
+    }
+  });
+
+  it("leaves the tab's text colour to stock", () => {
+    const tabRules = rules.filter((rule) => rule.selector.includes(TAB));
+    assert.ok(tabRules.length > 0);
+    for (const rule of tabRules) {
+      assert.deepEqual(values("color", rule.body), [], rule.selector);
     }
   });
 
