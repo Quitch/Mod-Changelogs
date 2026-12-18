@@ -502,6 +502,19 @@ describe("parseBlocks", () => {
     assert.deepEqual(core.parseBlocks("- [a]: https://x.co\nfoo"), [
       bullets([paragraph(text("foo"))]),
     ]);
+    assert.deepEqual(
+      core.parseBlocks("- [a]: https://x.co\n[b]: https://y.co\nfoo"),
+      [bullets([paragraph(text("foo"))])]
+    );
+    assert.deepEqual(
+      core.parseBlocks(
+        "[a]: https://x.co\n    [b]: https://y.co\n\t[c]: https://z.co"
+      ),
+      []
+    );
+    assert.deepEqual(core.parseBlocks("    [a]: https://x.co"), [
+      paragraph(text("[a]: "), link("https://x.co", text("https://x.co"))),
+    ]);
   });
 
   it("starts content one space after a marker followed by five", () => {

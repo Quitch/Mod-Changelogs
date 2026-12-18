@@ -467,12 +467,15 @@ var modChangelogsChangelog = (function () {
   }
 
   // Link reference definitions at the start of a paragraph are left out:
-  // links here are inline only.
+  // links here are inline only. As in CommonMark, the indent of a
+  // continuation line does not count, but the first line's does.
   function paragraph(lines, at, out) {
     var end = paragraphEnd(lines, at);
     var text = lines.slice(at, end);
-    while (text.length > 0 && definition(text[0])) {
+    var first = true;
+    while (text.length > 0 && definition(first ? text[0] : text[0].trim())) {
       text.shift();
+      first = false;
     }
     if (text.length > 0) {
       out.push({

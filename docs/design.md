@@ -85,9 +85,9 @@ same with `\n`, `\r\n`, or `\r` line ends, and with or without a byte order mark
   is written as: block quotes, tables, HTML, images, setext headings, thematic breaks,
   indented code, reference links, hard line breaks, and links to other schemes. The
   result is a tree of plain objects, never HTML.
-- **Cost.** GWO's 156 KB changelog splits into 347 entries in 2 to 3 ms on CEF and 5 to
-  16 ms on Coherent, and parsing every one of their bodies takes 5 to 6 ms and 11 to
-  28 ms. The view parses a body only when it first shows it. Unclosed brackets and
+- **Cost.** GWO's 156 KB changelog splits into 347 entries in 2 to 5 ms on CEF and 6 to
+  16 ms on Coherent, and parsing every one of their bodies takes 4 to 13 ms and 17 to
+  43 ms. The view parses a body only when it first shows it. Unclosed brackets and
   emphasis marks cost one pass, not one each: 60 KB of `*a` parses in under 15 ms on
   both. Lazy lines are read once each: 100,000 of them, 200 KB, parse in under 45 ms on
   both.
