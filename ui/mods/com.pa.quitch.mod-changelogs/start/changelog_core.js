@@ -21,6 +21,8 @@ var modChangelogsChangelog = (function () {
   var LINK_TITLE = /^(?:"[^"]*"|'[^']*')/;
   var WORD = /[0-9A-Za-z]/;
   var SPACE = /\s/;
+  // CommonMark's block structure counts only spaces and tabs as blank.
+  var BLANK = /^[ \t]*$/;
 
   function spaces(count) {
     var out = "";
@@ -57,7 +59,7 @@ var modChangelogsChangelog = (function () {
   }
 
   function isBlank(line) {
-    return line.trim() === "";
+    return BLANK.test(line);
   }
 
   function indentOf(line) {
@@ -80,6 +82,22 @@ var modChangelogsChangelog = (function () {
     return text.slice(start, end);
   }
 
+  function isTabOrSpace(character) {
+    return character === " " || character === "\t";
+  }
+
+  function strip(text) {
+    var start = 0;
+    var end = text.length;
+    while (start < end && isTabOrSpace(text.charAt(start))) {
+      start++;
+    }
+    while (end > start && isTabOrSpace(text.charAt(end - 1))) {
+      end--;
+    }
+    return text.slice(start, end);
+  }
+
   function heading(line) {
     var match = HEADING.exec(line);
     var text;
@@ -87,14 +105,17 @@ var modChangelogsChangelog = (function () {
     if (!match) {
       return null;
     }
-    text = line.slice(match[0].length).trim();
+    text = strip(line.slice(match[0].length));
     end = text.length;
     while (end > 0 && text.charAt(end - 1) === "#") {
       end--;
     }
     // A closing run of # needs a space before it, or to be all there is.
-    if (end === 0 || (end < text.length && SPACE.test(text.charAt(end - 1)))) {
-      text = text.slice(0, end).trim();
+    if (
+      end === 0 ||
+      (end < text.length && isTabOrSpace(text.charAt(end - 1)))
+    ) {
+      text = strip(text.slice(0, end));
     }
     return { level: match[1].length, text: text };
   }
@@ -144,7 +165,7 @@ var modChangelogsChangelog = (function () {
       marker: match[4] || match[2],
       start: match[3] === undefined ? null : Number.parseInt(match[3], 10),
       offset: match[0].length + gap,
-      text: rest.trim(),
+      text: strip(rest),
     };
   }
 
@@ -170,7 +191,7 @@ var modChangelogsChangelog = (function () {
     if (!match) {
       return false;
     }
-    rest = line.slice(match[0].length).trim();
+    rest = strip(line.slice(match[0].length));
     return rest === "" || DEFINITION_TITLE.test(rest);
   }
 
@@ -421,7 +442,7 @@ var modChangelogsChangelog = (function () {
       } else if (top.paragraph && !startsBlock(line)) {
         // A lazy line. Indented past the innermost open item, it continues
         // that item's paragraph however deep the item is.
-        content.push(spaces(top.column + 4) + line.trim());
+        content.push(spaces(top.column + 4) + strip(line));
       } else {
         break;
       }
@@ -473,7 +494,7 @@ var modChangelogsChangelog = (function () {
     var end = paragraphEnd(lines, at);
     var text = lines.slice(at, end);
     var first = true;
-    while (text.length > 0 && definition(first ? text[0] : text[0].trim())) {
+    while (text.length > 0 && definition(first ? text[0] : strip(text[0]))) {
       text.shift();
       first = false;
     }
@@ -483,7 +504,7 @@ var modChangelogsChangelog = (function () {
         inline: parseInline(
           text
             .map(function (line) {
-              return line.trim();
+              return strip(line);
             })
             .join(" ")
         ),

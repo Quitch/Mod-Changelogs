@@ -75,22 +75,24 @@ same with `\n`, `\r\n`, or `\r` line ends, and with or without a byte order mark
 - **Body.** A subset of CommonMark: headings; bullet and numbered lists, nested by
   indentation, with lazy continuation lines; paragraphs; and fenced code. Where
   implementations differ, it follows micromark, the CommonMark reference: a line that
-  starts with an item marker, such as `2024. Big year`, starts a list. Link reference
-  definitions, which Keep a Changelog ends a file with, are left out. Inside the blocks:
-  bold, italic, code spans, backslash escapes, and `http` and `https` links, written as
-  `[text](url)`, `<url>`, or a bare address. Bold and italic follow CommonMark's
-  delimiter rules, so `***both***` is both. A link's text never holds another link: one
-  inside it shows as text. Lists or emphasis nested more than 16 deep stay as text, so
-  code that walks the tree cannot run out of stack. Anything else stays as the text it
-  is written as: block quotes, tables, HTML, images, setext headings, thematic breaks,
-  indented code, reference links, hard line breaks, and links to other schemes. The
-  result is a tree of plain objects, never HTML.
-- **Cost.** GWO's 156 KB changelog splits into 347 entries in 2 to 5 ms on CEF and 6 to
-  16 ms on Coherent, and parsing every one of their bodies takes 4 to 13 ms and 17 to
-  43 ms. The view parses a body only when it first shows it. Unclosed brackets and
-  emphasis marks cost one pass, not one each: 60 KB of `*a` parses in under 15 ms on
-  both. Lazy lines are read once each: 100,000 of them, 200 KB, parse in under 45 ms on
-  both.
+  starts with an item marker, such as `2024. Big year`, starts a list, and only spaces
+  and tabs count as blank or as indentation. Link reference definitions, which Keep a
+  Changelog ends a file with, are left out. Inside the blocks: bold, italic, code spans,
+  backslash escapes, and `http` and `https` links, written as `[text](url)`, `<url>`, or
+  a bare address. Bold and italic follow CommonMark's delimiter rules, so `***both***`
+  is both. A link's text never holds another link: one inside it shows as text. Lists or
+  emphasis nested more than 16 deep stay as text, so code that walks the tree cannot run
+  out of stack. Anything else stays as the text it is written as: block quotes, tables,
+  HTML, images, setext headings, thematic breaks, indented code, reference links, hard
+  line breaks, and links to other schemes. The result is a tree of plain objects, never
+  HTML.
+- **Cost.** GWO's 156 KB changelog, the largest tested, splits into 347 entries in under
+  50 ms, and parsing every one of their bodies takes under 120 ms, on CEF and on
+  Coherent. Times for the same engine vary up to tenfold between runs on one machine.
+  The view parses a body only when it first shows it. Unclosed brackets and emphasis
+  marks cost one pass, not one each: 60 KB of `*a` parses in under 25 ms on both. Lazy
+  lines are read once each: 100,000 of them, 200 KB, split and parse in under 0.1 s each
+  on both.
 
 ## Accessibility (WCAG 2.2 AAA)
 

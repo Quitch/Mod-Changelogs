@@ -517,6 +517,41 @@ describe("parseBlocks", () => {
     ]);
   });
 
+  it("counts only spaces and tabs as blank, as CommonMark does", () => {
+    const nbsp = "\u00a0";
+    const y = link("https://y.co", text("https://y.co"));
+    assert.deepEqual(core.parseBlocks(`a\n${nbsp}\nb`), [
+      paragraph(text(`a ${nbsp} b`)),
+    ]);
+    assert.deepEqual(core.parseBlocks(`- a\n${nbsp}\n  b`), [
+      bullets([paragraph(text(`a ${nbsp} b`))]),
+    ]);
+    assert.deepEqual(
+      core.parseBlocks(`[a]: https://x.co\n${nbsp}[b]: https://y.co`),
+      [paragraph(text(`${nbsp}[b]: `), y)]
+    );
+    assert.deepEqual(
+      core.parseBlocks("- [a]: https://x.co\n\u3000[b]: https://y.co"),
+      [bullets([paragraph(text("\u3000[b]: "), y)])]
+    );
+    assert.deepEqual(core.parseBlocks(`[a]: https://x.co ${nbsp}`), [
+      paragraph(
+        text("[a]: "),
+        link("https://x.co", text("https://x.co")),
+        text(` ${nbsp}`)
+      ),
+    ]);
+    assert.deepEqual(core.parseBlocks(`## a${nbsp}##`), [
+      { type: "heading", level: 2, inline: [text(`a${nbsp}##`)] },
+    ]);
+    assert.deepEqual(core.parseBlocks(`\`\`\`\nx\n\`\`\`${nbsp}\ny`), [
+      { type: "code", info: "", text: `x\n\`\`\`${nbsp}\ny` },
+    ]);
+    assert.deepEqual(core.parseBlocks(`- ${nbsp}`), [
+      bullets([paragraph(text(nbsp))]),
+    ]);
+  });
+
   it("starts content one space after a marker followed by five", () => {
     assert.deepEqual(core.parseBlocks("-      wide"), [
       bullets([paragraph(text("wide"))]),
