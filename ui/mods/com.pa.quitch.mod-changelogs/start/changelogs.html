@@ -1,0 +1,14 @@
+<div
+  class="left-tab btn_std_ix mod-changelogs-tab"
+  data-bind="click: modChangelogs.toggle, click_sound: 'default', rollover_sound: 'default', css: { 'left-tab-active': modChangelogs.showing }, text: modChangelogs.text.tab"
+></div>
+<div
+  id="mod-changelogs"
+  style="display: none"
+  data-bind="visible: modChangelogs.showing"
+>
+  <div
+    class="mod-changelogs-note"
+    data-bind="text: modChangelogs.text.empty"
+  ></div>
+</div>

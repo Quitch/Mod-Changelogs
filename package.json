@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "lint:js": "eslint .",
-    "lint:css": "stylelint --allow-empty-input \"**/*.css\"",
+    "lint:css": "stylelint \"**/*.css\"",
     "lint:md": "markdownlint-cli2 \"**/*.md\" \"!node_modules\"",
     "format:md": "prettier --write \"**/*.md\" && markdownlint-cli2 --fix \"**/*.md\" \"!node_modules\"",
     "format:css": "prettier --write \"**/*.css\" && stylelint --fix \"**/*.css\"",

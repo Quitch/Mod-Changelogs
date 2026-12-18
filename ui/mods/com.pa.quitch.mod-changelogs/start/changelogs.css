@@ -1,0 +1,24 @@
+/* The longest tab label. Chrome 40 shrinks a flex item below its text, and the
+   stock tabs have no side padding. */
+#left-panel-tabs .mod-changelogs-tab {
+  min-width: -webkit-min-content;
+  padding-right: 6px;
+  padding-left: 6px;
+}
+
+#mod-changelogs {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding: 10px;
+}
+
+.mod-changelogs-note {
+  padding: 12px 16px;
+  border: 1px solid #0b4f6c;
+  background: #031820;
+  color: #d2fffd;
+  font-size: 14px;
+  line-height: 1.5;
+}
