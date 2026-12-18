@@ -1,0 +1,33 @@
+{
+  "name": "mod-changelogs",
+  "private": true,
+  "scripts": {
+    "lint:js": "eslint .",
+    "lint:css": "stylelint --allow-empty-input \"**/*.css\"",
+    "lint:md": "markdownlint-cli2 \"**/*.md\" \"!node_modules\"",
+    "format:md": "prettier --write \"**/*.md\" && markdownlint-cli2 --fix \"**/*.md\" \"!node_modules\"",
+    "format:css": "prettier --write \"**/*.css\" && stylelint --fix \"**/*.css\"",
+    "format:check": "prettier --check .",
+    "format:write": "prettier --write .",
+    "validate:json": "node -e \"require('fs').readdirSync('.').filter(f=>f.endsWith('.json')).forEach(f=>JSON.parse(require('fs').readFileSync(f,'utf8')))\"",
+    "verify": "npm run lint:js && npm run lint:css && npm run lint:md && npm run format:check && npm run validate:json && npm run test:coverage",
+    "test": "node --test",
+    "pretest:coverage": "node -e \"require('fs').mkdirSync('coverage', { recursive: true })\"",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"ui/**/*_core.js\" --test-coverage-lines=80 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-es-x": "^9.7.0",
+    "globals": "^17.14.0",
+    "markdownlint-cli2": "^0.24.2",
+    "prettier": "^3.10.1",
+    "stylelint": "^17.16.0",
+    "stylelint-config-standard": "^40.0.0",
+    "stylelint-no-unsupported-browser-features": "^8.1.2"
+  },
+  "overrides": {
+    "katex": "^0.18.2"
+  }
+}
