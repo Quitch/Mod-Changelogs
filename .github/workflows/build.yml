@@ -26,13 +26,15 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run test:coverage
 
-      # GitHub gives a fork's pull request no OIDC token, so without this guard every
-      # external contributor gets a red check they have no way to fix. Coverage above
-      # still runs for them; only the analysis is skipped.
+      # A fork's pull request gets no OIDC token, and GitHub restricts Dependabot's as it
+      # does a fork's, so without this guard those pull requests could get a red check
+      # that nobody can fix. Coverage above still runs for them; only the analysis is
+      # skipped, as Lobby Port Check's stored-secret build skips it.
       - name: SonarQube authentication
-        if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+        id: auth
+        if: ${{ github.actor != 'dependabot[bot]' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}
         uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
 
       - name: SonarQube Scan
-        if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+        if: ${{ steps.auth.outcome == 'success' }}
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
