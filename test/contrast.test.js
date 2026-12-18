@@ -48,7 +48,9 @@ function values(property, text) {
     String.raw`(?:^|[;{\s])` + property + String.raw`\s*:\s*([^;}]+)`,
     "gi"
   );
-  return [...text.matchAll(pattern)].map((m) => m[1].trim());
+  return [...text.matchAll(pattern)].map((m) =>
+    m[1].replace(/!important\s*$/i, "").trim()
+  );
 }
 
 const rules = [

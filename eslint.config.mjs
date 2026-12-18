@@ -127,8 +127,8 @@ export default defineConfig([
     files: ["ui/**/start/sources.js"],
     languageOptions: {
       globals: {
-        modChangelogsChangelog: "readonly",
         modChangelogsSources: "readonly",
+        modChangelogsView: "readonly",
         JSZip: "readonly",
       },
     },
@@ -152,11 +152,14 @@ export default defineConfig([
     },
   },
   {
-    // Defined by sources.js, which modinfo.json loads first.
+    // Defined by view_core.js and sources.js, which modinfo.json loads first,
+    // and by the engine.
     files: ["ui/**/start/changelogs.js"],
     languageOptions: {
       globals: {
+        engine: "readonly",
         modChangelogsLoad: "readonly",
+        modChangelogsView: "readonly",
       },
     },
   },

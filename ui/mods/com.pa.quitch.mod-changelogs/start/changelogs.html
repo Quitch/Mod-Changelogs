@@ -13,13 +13,50 @@
     role="status"
     data-bind="text: modChangelogs.note"
   ></div>
-  <ul class="mod-changelogs-mods" data-bind="foreach: modChangelogs.mods">
+  <ul class="mod-changelogs-mods" data-bind="foreach: modChangelogs.cards">
     <li class="mod-changelogs-mod">
-      <div class="mod-changelogs-name" data-bind="text: name"></div>
-      <div class="mod-changelogs-meta">
-        <span class="mod-changelogs-version" data-bind="text: version"></span>
-        <span class="mod-changelogs-date" data-bind="text: date"></span>
-      </div>
+      <button
+        type="button"
+        class="mod-changelogs-toggle mod-changelogs-mod-toggle"
+        data-bind="click: toggle, event: { keydown: $root.modChangelogs.keydown }, click_sound: 'default', rollover_sound: 'default', attr: { 'aria-expanded': open() ? 'true' : 'false' }"
+      >
+        <span class="mod-changelogs-name" data-bind="text: name"></span>
+        <span class="mod-changelogs-meta">
+          <span class="mod-changelogs-version" data-bind="text: version"></span>
+          <span class="mod-changelogs-date" data-bind="text: date"></span>
+          <span class="mod-changelogs-chevron" aria-hidden="true"></span>
+        </span>
+      </button>
+      <!-- ko if: open -->
+      <ul class="mod-changelogs-entries" data-bind="foreach: rows">
+        <li class="mod-changelogs-entry">
+          <button
+            type="button"
+            class="mod-changelogs-toggle mod-changelogs-entry-toggle"
+            data-bind="click: toggle, event: { keydown: $root.modChangelogs.keydown }, click_sound: 'default', rollover_sound: 'default', attr: { 'aria-expanded': open() ? 'true' : 'false' }"
+          >
+            <span class="mod-changelogs-row">
+              <span class="mod-changelogs-label" data-bind="text: label"></span>
+              <span class="mod-changelogs-date" data-bind="text: date"></span>
+              <span class="mod-changelogs-chevron" aria-hidden="true"></span>
+            </span>
+          </button>
+          <!-- ko if: open -->
+          <div
+            class="mod-changelogs-body"
+            data-bind="modChangelogsBody: body"
+          ></div>
+          <!-- /ko -->
+        </li>
+      </ul>
+      <!-- ko if: older -->
+      <button
+        type="button"
+        class="mod-changelogs-older"
+        data-bind="click: showOlder, event: { keydown: $root.modChangelogs.keydown }, click_sound: 'default', rollover_sound: 'default', text: $root.modChangelogs.text.older"
+      ></button>
+      <!-- /ko -->
+      <!-- /ko -->
     </li>
   </ul>
 </div>

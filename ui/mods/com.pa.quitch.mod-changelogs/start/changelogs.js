@@ -21,8 +21,87 @@
     tab: loc("!LOC:CHANGELOGS"),
     reading: loc("!LOC:Reading changelogs..."),
     empty: loc("!LOC:No enabled mod has a changelog."),
+    older: loc("!LOC:Older versions"),
+    changes: loc("!LOC:Changes"),
   };
+  var view = modChangelogsView;
   var mods = ko.observableArray([]);
+
+  // Which cards, entries, and older versions are open, kept apart from the
+  // list so a re-read leaves them as they were. A heading has no line break,
+  // so each key names one entry.
+  var state = {};
+  var remembered = function (key) {
+    if (!Object.prototype.hasOwnProperty.call(state, key)) {
+      state[key] = ko.observable(false);
+    }
+    return state[key];
+  };
+
+  var entryRow = function (identifier, key, entry) {
+    var open = remembered("entry\n" + identifier + "\n" + key);
+    return {
+      label: view.label(entry, text.changes),
+      date: entry.date || "",
+      body: entry.body,
+      open: open,
+      toggle: function () {
+        open(!open());
+      },
+    };
+  };
+
+  var card = function (mod) {
+    var open = remembered("mod\n" + mod.identifier);
+    var all = remembered("all\n" + mod.identifier);
+    var keys = view.keys(mod.entries);
+    return {
+      name: mod.name,
+      version: mod.version,
+      date: mod.date,
+      open: open,
+      toggle: function () {
+        open(!open());
+      },
+      rows: ko.pureComputed(function () {
+        return view.visible(mod.entries, all()).map(function (entry, i) {
+          return entryRow(mod.identifier, keys[i], entry);
+        });
+      }),
+      older: ko.pureComputed(function () {
+        return view.hidden(mod.entries, all()) > 0;
+      }),
+      // The button goes away, so focus moves to the first entry it showed.
+      showOlder: function (data, event) {
+        var item = $(event.currentTarget).closest(".mod-changelogs-mod");
+        all(true);
+        item.find(".mod-changelogs-entry-toggle").eq(view.newest).focus();
+      },
+    };
+  };
+  // A mod whose changelog is unchanged keeps its card, so a re-read leaves
+  // its markup, the focus, and the scroll position as they were.
+  var made = Object.create(null);
+  var cards = ko.pureComputed(function () {
+    var next = Object.create(null);
+    var list = mods().map(function (mod) {
+      var old = made[mod.identifier];
+      var kept = old && _.isEqual(old.mod, mod) ? old.card : card(mod);
+      next[mod.identifier] = { mod: mod, card: kept };
+      return kept;
+    });
+    made = next;
+    return list;
+  });
+
+  // An entry's body, built when the entry first shows. Knockout must not bind
+  // inside it: the text is the mod author's.
+  ko.bindingHandlers.modChangelogsBody = {
+    init: function (element, valueAccessor) {
+      element.appendChild(view.render(ko.unwrap(valueAccessor()), document));
+      return { controlsDescendantBindings: true };
+    },
+  };
   var read = ko.observable(false);
   var note = ko.pureComputed(function () {
     if (!read()) {
@@ -81,6 +160,7 @@
     },
     text: text,
     mods: mods,
+    cards: cards,
     note: note,
   };
 
@@ -101,4 +181,26 @@
   } else {
     tabs.parent().append(panel);
   }
+
+  // As stock opens News links (processNewsContent in start.js): in the
+  // player's browser, never in the menu.
+  panel.on("click", "a.mod-changelogs-link", function () {
+    var href = this.getAttribute("href") || "";
+    if (/^https?:\/\//i.test(href)) {
+      engine.call("web.launchPage", href);
+    }
+    return false;
+  });
+
+  // Stock hides every focus outline. The panel shows it to keyboard users
+  // only: Chrome 40 has no :focus-visible.
+  $(document)
+    .on("keydown.modChangelogs", function (event) {
+      if (event.keyCode === 9 || (event.keyCode >= 37 && event.keyCode <= 40)) {
+        panel.addClass("mod-changelogs-keys");
+      }
+    })
+    .on("mousedown.modChangelogs", function () {
+      panel.removeClass("mod-changelogs-keys");
+    });
 })();

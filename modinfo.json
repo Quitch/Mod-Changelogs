@@ -14,6 +14,7 @@
   "scenes": {
     "start": [
       "coui://ui/mods/com.pa.quitch.mod-changelogs/start/changelog_core.js",
+      "coui://ui/mods/com.pa.quitch.mod-changelogs/start/view_core.js",
       "coui://ui/mods/com.pa.quitch.mod-changelogs/start/sources_core.js",
       "coui://ui/mods/com.pa.quitch.mod-changelogs/start/sources.js",
       "coui://ui/mods/com.pa.quitch.mod-changelogs/start/changelogs.js",

@@ -27,7 +27,9 @@ Shipped `ui/**` must be ES5 / Chrome 40 safe: no `let`, arrow functions, templat
 literals or `class`. A parse error takes out the whole script, not the line.
 `eslint.config.mjs` is the whitelist and is exhaustive — no entry means no. lodash is
 3.9.3, so v4 names are absent. CSS is checked against `chrome 40` by
-`stylelint.config.mjs`. Beat stock styles by specificity, not `!important`.
+`stylelint.config.mjs`. Beat stock styles by specificity, not `!important`. The one
+exception is the header properties that Legion's and Bugs' menu themes mark `!important`
+(see `docs/design.md`).
 
 In `changelogs.css`, every text colour in the panel must reach 7:1 against every panel
 background, and the tab may use only the stock tab colours; `test/contrast.test.js`
