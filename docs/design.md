@@ -89,7 +89,9 @@ same with `\n`, `\r\n`, or `\r` line ends, and with or without a byte order mark
 - **Cost.** GWO's 156 KB changelog, the largest tested, splits into 347 entries in 2 to
   70 ms, and parsing every one of their bodies takes 4 to 120 ms. CEF gives the low
   figures and Coherent the high ones, and the time for one engine varies up to tenfold
-  between runs. The view parses a body only when it first shows it. Unclosed brackets
+  between runs. The view parses a body only when it first shows it, apart from a body
+  that starts with a link reference definition, which it parses to see whether anything
+  is left (see The view). Unclosed brackets
   and emphasis marks cost one pass, not one each: 60 KB of `*a` parses in under 30 ms on
   both. Lazy lines are read once each: 100,000 of them, 200 KB, split and parse in under
   0.1 s each on both.
@@ -126,7 +128,8 @@ decisions that need no engine, so Node tests them.
     logs an error for each `coui:` read that 404s. The check ignores case too.
   - Paths are escaped one segment at a time, so a `#`, `?`, or `%` in a folder name stays
     in the path. `coui:` decodes the escapes on both backends.
-- **Result.** One card for each mod whose changelog has at least one entry, newest first
+- **Result.** One card for each mod whose changelog has at least one entry to show (see
+  The view), newest first
   by Community Mods' `timestamp`, which it takes from the mod's `date`; mods with no date
   come last, then by name. A card shows the mod's `display_name`, or its identifier when
   it has none, its version, and its date (blank for Community Mods' `Unknown`). A failed
@@ -137,6 +140,45 @@ decisions that need no engine, so Node tests them.
   took 37 ms. Reading Second Wave's 20.9 MB companion zip took 58 ms on CEF and 46 ms on
   Coherent, and opening it 9 and 20 ms.
 
+## The view
+
+`view_core.js` decides which entries show and builds an entry's body; `changelogs.js`
+binds them.
+
+- **Which entries.** An entry titled `Unreleased`, in any case, is left out: the player
+  sees only what a release has shipped. So is an entry whose body holds nothing, or only
+  link reference definitions. A mod with no entry left has no card.
+- **Order.** A card lists its entries in the file's order, so a changelog written newest
+  first, as every tested one is, shows its newest entry first. The first 10 show. An
+  "Older versions" button shows the rest, and focus moves to the first entry it showed,
+  because the button goes away.
+- **Cards and entries.** Each card and each entry has a header button that opens and
+  closes it, as a News item does, with ▼ when closed and ▲ when open. All start closed.
+  An entry's header is its version and title, such as `1.2.0 Fixes`, or "Changes" when
+  it has neither, with its date on the right. Which cards and entries are open, and
+  whether a card shows its older versions, is kept apart from the list, by mod
+  identifier and by entry heading and its count, so two entries with the same heading
+  open apart. A re-read of the changelogs keeps the card of each mod whose changelog is
+  unchanged, so its markup stays, with the focus and the scroll position.
+- **Body.** The body is built when its entry first opens: the parser's blocks become
+  elements made with `createElement` and `createTextNode`, never HTML. A changelog's
+  `<script>`, `<img onerror>`, or `data-bind` is shown as text, and Knockout does not
+  bind inside the body. Headings become `h4` to `h6`, at the size of the body text. A numbered list keeps its start number.
+- **Links.** The parser makes links to `http` and `https` addresses only. A click opens
+  one in the player's browser with `engine.call("web.launchPage", …)`, as stock does
+  for News links (`processNewsContent` in `start.js`), and never in the menu. The
+  handler checks the scheme again before the call.
+- **Styling.** The headers are buttons, and a body holds lists, paragraphs, and code,
+  all of which `global.css` or Bootstrap style. Mod CSS loads before stock CSS, so each
+  of these rules is scoped by the panel's id and outranks stock's by specificity, not
+  `!important`. The exception is Legion's and Bugs' menu themes, on by default, which
+  give every `<button>` their own background, border, shadow, and text colour, all
+  `!important`. On a header with Bugs' hover colour, text fell to about 2:1. Only
+  another `!important` beats theirs, so the header rules mark those four properties
+  `!important` too, and the panel keeps its colours, as the News panel does under a
+  theme. Chrome 40 does not lay out a `<button>` as a flex box, so a `<span>` inside
+  each header does.
+
 ## Accessibility (WCAG 2.2 AAA)
 
 - **1.4.6 contrast:** every element that carries text draws its own solid background, so
@@ -144,21 +186,28 @@ decisions that need no engine, so Node tests them.
   reads `changelogs.css`, fails on any background or text colour that is not solid hex,
   and fails below 7:1 for any text colour against any background. The tab is the one
   exception: it keeps the stock tab look, so its rules may use only `transparent` and
-  the colours of the stock `.left-tab:hover`, and the test checks that. Current values:
+  the colours of the stock `.left-tab:hover`, and the test checks that. Current values,
+  on the panel background, a hovered or pressed header, and code:
 
-  | Use              | Colour    | Ratio on `#031820` |
-  | ---------------- | --------- | ------------------ |
-  | Body text        | `#d2fffd` | 16.85:1            |
-  | Mod name         | `#61e6ff` | 12.35:1            |
-  | Version and date | `#a6c8d0` | 10.21:1            |
+  | Use                         | Colour    | `#031820` | `#062633` | `#0a2f3d` |
+  | --------------------------- | --------- | --------- | --------- | --------- |
+  | Body text and entry label   | `#d2fffd` | 16.85:1   | 14.60:1   | 13.09:1   |
+  | Mod name, headings, chevron | `#61e6ff` | 12.35:1   | 10.71:1   | 9.60:1    |
+  | Version and date            | `#a6c8d0` | 10.21:1   | 8.85:1    | 7.93:1    |
+  | Link, also underlined       | `#9fe9ff` | 13.48:1   | 11.69:1   | 10.47:1   |
 
 - **2.1.1 keyboard / 4.1.2 name, role, value:** the tab is a native `<button>`, so Tab
   reaches it and Enter or Space clicks it, as with any button. The mod's only key handler
   cancels a held Enter's repeats, which would otherwise open and close the panel at the
   key-repeat rate; a held Space clicks once, on release. `aria-pressed` follows the
-  panel. The stock tabs are plain `div`s that no key reaches.
-  Stock removes every focus outline (`*:focus { outline: none }` in `global.css`), so
-  focus is not visible here either; the mod keeps the stock look.
+  panel. The stock tabs are plain `div`s that no key reaches. Each card and entry header
+  is a `<button>` with `aria-expanded`, and each link is an `<a href>`, so Tab reaches
+  them all in reading order.
+- **2.4.7 / 2.4.13 focus:** stock removes every focus outline (`*:focus { outline: none }`
+  in `global.css`). Inside the panel, a Tab or arrow key press shows a 2px `#61e6ff`
+  outline on the focused button or link, and a mouse press hides it again, so mouse
+  users see the stock look. Chrome 40 has no `:focus-visible`, so a class on the panel
+  does this. The tab itself keeps the stock look, with no outline.
 - **4.1.3 status messages:** the note is a `role="status"` region. It says that the
   changelogs are being read, then that no mod has one, or nothing. When it is empty, it
   stays in the page with no size, so a screen reader announces the next status.
@@ -207,3 +256,18 @@ Coherent:
    a changelog in its root: folder mods, client zips, and server zips. A mod without a
    changelog, and a disabled mod, has no card. The cards are newest first.
 9. With no such mod, the panel says that no enabled mod has a changelog.
+10. No card shows an `Unreleased` entry, and a mod whose changelog has only that entry has
+    no card.
+11. A card opens and closes on a click, Enter, or Space, and so does each entry. An open
+    entry shows its body: nested lists, numbered lists that start past 1, code, and
+    links, styled as in this document on both backends.
+12. A changelog with `<script>`, `<img onerror>`, or `data-bind` in it shows that text,
+    adds no element, and runs nothing.
+13. A link opens in the player's browser, not in the menu.
+14. A card with more than 10 entries shows 10 and "Older versions", which shows the rest
+    and moves focus to the 11th.
+15. A re-read of the changelogs, from a change to Community Mods' list, leaves open cards
+    and entries open, and keeps the focus and the scroll position.
+16. Tab shows a focus outline in the panel, and a mouse press hides it.
+17. With Legion's or Bugs' menu theme on, the headers keep the panel's colours, at rest
+    and on hover.

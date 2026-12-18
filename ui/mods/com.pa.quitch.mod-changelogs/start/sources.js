@@ -121,10 +121,10 @@ var modChangelogsLoad = (function () {
     );
   }
 
-  // A mod's card, or null when its changelog has no entry.
+  // A mod's card, or null when its changelog has no entry to show.
   function card(mod, inTurn) {
     return readFirst(mod.reads, inTurn).then(function (text) {
-      var entries = text === null ? [] : modChangelogsChangelog.split(text);
+      var entries = text === null ? [] : modChangelogsView.entries(text);
       return entries.length === 0
         ? null
         : {
