@@ -1,0 +1,15 @@
+<button
+  type="button"
+  class="left-tab btn_std_ix mod-changelogs-tab"
+  data-bind="click: modChangelogs.toggle, event: { keydown: modChangelogs.keydown }, click_sound: 'default', rollover_sound: 'default', css: { 'left-tab-active': modChangelogs.showing }, attr: { 'aria-pressed': modChangelogs.showing() ? 'true' : 'false' }, text: modChangelogs.text.tab"
+></button>
+<div
+  id="mod-changelogs"
+  style="display: none"
+  data-bind="visible: modChangelogs.showing"
+>
+  <div
+    class="mod-changelogs-note"
+    data-bind="text: modChangelogs.text.empty"
+  ></div>
+</div>

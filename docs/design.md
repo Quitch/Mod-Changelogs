@@ -1,0 +1,110 @@
+# Design
+
+## The question
+
+When Community Mods updates a mod, the player is not told what changed. Most mods already
+keep a `CHANGELOG.md` in the root of their folder or zip. This mod adds a CHANGELOGS tab
+to the main menu, beside NEWS and RANKINGS, and shows those files there, one card per
+enabled mod. A mod needs no new file format to appear.
+
+## The tab
+
+The main menu's side panel (`#left-panel` in `start.html`) switches its content on
+`model.communityTabGroup`. Each stock tab sets the group to its own name, or to `null`
+when it is already active, and each stock panel is `visible` only for its own group. So a
+third tab needs no change to stock code: `changelogs.js` adds a `.left-tab` that sets the
+group to `changelogs` and a sibling panel that is visible only for that group. Picking
+NEWS or RANKINGS hides the panel, and picking CHANGELOGS hides theirs. With no group the
+stock panel goes transparent (`panel-empty`), as it does for the stock tabs.
+
+- **Guard.** The script runs only when `#left-panel-tabs` exists and
+  `model.communityTabGroup` is an observable. Otherwise it adds nothing and logs one line,
+  so a later stock menu without these tabs loses the feature, not the scene.
+- **Binding.** `start.js` calls `loadSceneMods('start')` before `ko.applyBindings(model)`
+  (`start.js:2926-2932`), and `loadScript` and `loadHtml` are synchronous, so the inserted
+  markup is bound with the rest of the page. The tab and panel bind to
+  `model.modChangelogs`.
+- **Placement.** The tab is appended to `#left-panel-tabs`, so it is the third tab. The
+  panel goes before `#left-panel-footer`, after the stock panels.
+- **Start-up.** `model.setup()` sets the group to `news` on every load of `start`, so the
+  stored `community_tab_group` never reopens on CHANGELOGS, and the panel never shows
+  after the mod is disabled.
+- **Width.** The stock tabs share the row equally (`flex: 1`) and have no side padding.
+  CHANGELOGS is the longest label, and Chrome 40 shrinks a flex item below its text, so
+  the tab takes `min-width: -webkit-min-content` and 6px of side padding. Another mod can
+  add a fourth tab (Exiles adds EXILES). Measured on build 124755 at a 351px panel: with
+  four tabs every label stays inside its tab on CEF and on Coherent, and the narrowest gap
+  between two labels is 6.2px.
+- **Styling.** The tab reuses the stock `left-tab` and `left-tab-active` classes, because
+  stock declares the active colours `!important`. Everything else uses the mod's own
+  `mod-changelogs` names, so no rule ties with a stock selector. The tab is a `<button>`
+  (see Accessibility), so `global.css` gives it the stock button background. A
+  `.mod-changelogs-tab` rule clears it to `transparent` and turns off the native button
+  look: that outranks `button` but not the stock `:hover` and `:active` backgrounds. A
+  held Space makes the button `:active` without `:hover`, which no stock tab gets, so
+  stock's pressed colours (`.btn_std_ix:active`, white on `#00B3FF`) would show; an
+  `:active` rule gives it the `.left-tab:hover` colours that a mouse-held stock tab
+  shows. On both backends its computed style matches the NEWS tab at rest, on hover,
+  held by the mouse or by Space, and selected, apart from the side padding and
+  `min-width` above and the last tab's border.
+- **Text.** Every string goes through `loc("!LOC:…")` in `changelogs.js`, and the markup
+  binds it with `text:`. Stock translates `<loc>` elements once, in `boot_suffix.js`,
+  before scene mods load, so a `<loc>` in the inserted markup would never be translated.
+
+## Accessibility (WCAG 2.2 AAA)
+
+- **1.4.6 contrast:** every element that carries text draws its own solid background, so
+  its contrast does not depend on the menu art behind the panel. `test/contrast.test.js`
+  reads `changelogs.css`, fails on any background or text colour that is not solid hex,
+  and fails below 7:1 for any text colour against any background. The tab is the one
+  exception: it keeps the stock tab look, so its rules may use only `transparent` and
+  the colours of the stock `.left-tab:hover`, and the test checks that. Current values:
+
+  | Use       | Colour    | Ratio on `#031820` |
+  | --------- | --------- | ------------------ |
+  | Body text | `#d2fffd` | 16.85:1            |
+
+- **2.1.1 keyboard / 4.1.2 name, role, value:** the tab is a native `<button>`, so Tab
+  reaches it and Enter or Space clicks it, as with any button. The mod's only key handler
+  cancels a held Enter's repeats, which would otherwise open and close the panel at the
+  key-repeat rate; a held Space clicks once, on release. `aria-pressed` follows the
+  panel. The stock tabs are plain `div`s that no key reaches.
+  Stock removes every focus outline (`*:focus { outline: none }` in `global.css`), so
+  focus is not visible here either; the mod keeps the stock look.
+- **2.2.2 / 2.3.3 motion:** no animation, transition, or flashing.
+- **3.1.5 reading level:** plain wording, wrapped in `loc("!LOC:…")` so Mod Translations
+  can supply translations.
+
+## Tooling and the Chrome 40 constraint
+
+PA renders its UI with CEF (Chromium 150) by default since build 124720, but Coherent UI
+on Chrome 40 is still selectable, and a parse error there takes out the whole script. So
+shipped JS is ES5 plus the few later features Chrome 40 has.
+
+- In `eslint.config.mjs`, `ecmaVersion` is a parser setting, not a claim about PA.
+  `es-x/restrict-to-es5` bans everything post-ES5, and a whitelist turns back on only
+  what Chrome 40 shipped. The inversion is deliberate: a feature missing from the list is
+  unavailable.
+- `stylelint.config.mjs` and `.browserslistrc` check CSS against `chrome 40`: the
+  `stylelint-no-unsupported-browser-features` plugin checks each declaration, and
+  hand-written lists cover at-rules, selectors, and notation.
+- Logic with no DOM or engine access goes in `*_core.js` files, which Node loads and the
+  tests measure against an 80% line floor. The scene scripts are engine and DOM wiring
+  that Node cannot load, so Sonar excludes them from coverage.
+- SonarCloud uses secretless analysis: `build.yml` trades the job's OIDC token for a Sonar
+  token. A fork's or Dependabot's pull request skips the analysis.
+
+## Verification in game
+
+`npm run verify` cannot see the engine. In game, with the mod enabled, on CEF and on
+Coherent:
+
+1. The main menu shows NEWS, RANKINGS, and CHANGELOGS, and all three labels fit. With
+   a fourth tab from another mod, all four labels still fit.
+2. CHANGELOGS shows the panel and marks the tab active. NEWS or RANKINGS hides it, and
+   CHANGELOGS hides theirs.
+3. CHANGELOGS again empties the panel, as the stock tabs do.
+4. Tab moves focus to CHANGELOGS, and Enter or Space opens and closes the panel. A held
+   Enter toggles it once.
+5. The menu opens on NEWS after a restart, even when CHANGELOGS was last open.
+6. No new errors in the client log.
