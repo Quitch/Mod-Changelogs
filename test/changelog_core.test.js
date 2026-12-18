@@ -541,6 +541,13 @@ describe("parseBlocks", () => {
         text(` ${nbsp}`)
       ),
     ]);
+    assert.deepEqual(core.parseBlocks(`[a]: https://x.co${nbsp}`), []);
+    assert.deepEqual(core.parseBlocks("[a]: https://x.co\u3000\nb"), [
+      paragraph(text("b")),
+    ]);
+    assert.deepEqual(core.parseBlocks(`- [a]: https://x.co${nbsp}`), [
+      bullets([]),
+    ]);
     assert.deepEqual(core.parseBlocks(`## a${nbsp}##`), [
       { type: "heading", level: 2, inline: [text(`a${nbsp}##`)] },
     ]);

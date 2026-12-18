@@ -7,7 +7,10 @@ var modChangelogsChangelog = (function () {
   var HEADING = /^ {0,3}(#{1,6})(?=[ \t]|$)/;
   var FENCE = /^( {0,3})(`{3,}|~{3,})/;
   var ITEM = /^( {0,3})([-*+]|(\d{1,9})([.)]))(?=[ \t]|$)/;
-  var DEFINITION = /^ {0,3}\[[^\]]+\]:[ \t]*<?https?:\/\/[^\s<>]+>?/i;
+  // A definition's address ends at a space or an ASCII control character, as in
+  // CommonMark, so a Unicode space after it is part of it.
+  var DEFINITION =
+    /^ {0,3}\[[^\]]+\]:[ \t]*<?https?:\/\/[!-;=?-~\u0080-\uffff]+>?/i;
   var DEFINITION_TITLE = /^(?:"[^"]*"|'[^']*'|\([^)]*\))$/;
   var DATE = /(^|\D)(\d{4})([-/])(\d{2})\3(\d{2})(?!\d)/;
   var VERSION =

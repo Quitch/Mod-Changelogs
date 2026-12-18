@@ -86,13 +86,13 @@ same with `\n`, `\r\n`, or `\r` line ends, and with or without a byte order mark
   HTML, images, setext headings, thematic breaks, indented code, reference links, hard
   line breaks, and links to other schemes. The result is a tree of plain objects, never
   HTML.
-- **Cost.** GWO's 156 KB changelog, the largest tested, splits into 347 entries in under
-  50 ms, and parsing every one of their bodies takes under 120 ms, on CEF and on
-  Coherent. Times for the same engine vary up to tenfold between runs on one machine.
-  The view parses a body only when it first shows it. Unclosed brackets and emphasis
-  marks cost one pass, not one each: 60 KB of `*a` parses in under 25 ms on both. Lazy
-  lines are read once each: 100,000 of them, 200 KB, split and parse in under 0.1 s each
-  on both.
+- **Cost.** GWO's 156 KB changelog, the largest tested, splits into 347 entries in 2 to
+  70 ms, and parsing every one of their bodies takes 4 to 120 ms. CEF gives the low
+  figures and Coherent the high ones, and the time for one engine varies up to tenfold
+  between runs. The view parses a body only when it first shows it. Unclosed brackets
+  and emphasis marks cost one pass, not one each: 60 KB of `*a` parses in under 30 ms on
+  both. Lazy lines are read once each: 100,000 of them, 200 KB, split and parse in under
+  0.1 s each on both.
 
 ## Accessibility (WCAG 2.2 AAA)
 
