@@ -29,8 +29,9 @@ literals or `class`. A parse error takes out the whole script, not the line.
 3.9.3, so v4 names are absent. CSS is checked against `chrome 40` by
 `stylelint.config.mjs`. Beat stock styles by specificity, not `!important`.
 
-Every text colour in `changelogs.css` must reach 7:1 against every background in it;
-`test/contrast.test.js` enforces it.
+In `changelogs.css`, every text colour in the panel must reach 7:1 against every panel
+background, and the tab may use only the stock tab colours; `test/contrast.test.js`
+enforces both.
 
 ## Comments
 
