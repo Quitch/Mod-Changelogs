@@ -17,6 +17,13 @@
     model.communityTabGroup(showing() ? null : group);
   };
 
+  // A held Enter clicks a button or link on every repeat. Knockout and jQuery
+  // cancel the key's default action, the click, when the handler returns false.
+  var keydown = function (data, event) {
+    var native = event.originalEvent || event;
+    return !(event.keyCode === 13 && native.repeat);
+  };
+
   var text = {
     tab: loc("!LOC:CHANGELOGS"),
     reading: loc("!LOC:Reading changelogs..."),
@@ -152,12 +159,7 @@
   model.modChangelogs = {
     showing: showing,
     toggle: toggle,
-    // A held Enter clicks a button on every repeat. Knockout cancels the key's
-    // default action, the click, unless the handler returns true.
-    keydown: function (data, event) {
-      var native = event.originalEvent || event;
-      return !(event.keyCode === 13 && native.repeat);
-    },
+    keydown: keydown,
     text: text,
     mods: mods,
     cards: cards,
@@ -184,13 +186,17 @@
 
   // As stock opens News links (processNewsContent in start.js): in the
   // player's browser, never in the menu.
-  panel.on("click", "a.mod-changelogs-link", function () {
-    var href = this.getAttribute("href") || "";
-    if (/^https?:\/\//i.test(href)) {
-      engine.call("web.launchPage", href);
-    }
-    return false;
-  });
+  panel
+    .on("click", "a.mod-changelogs-link", function () {
+      var href = this.getAttribute("href") || "";
+      if (/^https?:\/\//i.test(href)) {
+        engine.call("web.launchPage", href);
+      }
+      return false;
+    })
+    .on("keydown", "a.mod-changelogs-link", function (event) {
+      return keydown(null, event);
+    });
 
   // Stock hides every focus outline. The panel shows it to keyboard users
   // only: Chrome 40 has no :focus-visible.
