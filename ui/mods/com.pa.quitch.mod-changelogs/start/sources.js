@@ -20,29 +20,33 @@ var modChangelogsLoad = (function () {
     });
   }
 
-  // CEF logs an error for each coui: read that 404s, so check first.
-  function readFile(read) {
+  function fetchText(url) {
     var deferred = $.Deferred();
-    api.file.exists(read.path).then(
-      function (exists) {
-        if (!exists) {
-          deferred.resolve(null);
-          return;
-        }
-        $.ajax({ url: read.url, dataType: "text" }).then(
-          function (text) {
-            deferred.resolve(text);
-          },
-          function () {
-            deferred.resolve(null);
-          }
-        );
+    $.ajax({ url: url, dataType: "text" }).then(
+      function (text) {
+        deferred.resolve(text);
       },
       function () {
         deferred.resolve(null);
       }
     );
     return deferred.promise();
+  }
+
+  // CEF logs an error for each coui: read that 404s, so check first.
+  function readFile(read) {
+    var deferred = $.Deferred();
+    api.file.exists(read.path).then(
+      function (exists) {
+        deferred.resolve(Boolean(exists));
+      },
+      function () {
+        deferred.resolve(false);
+      }
+    );
+    return deferred.promise().then(function (exists) {
+      return exists ? fetchText(read.url) : null;
+    });
   }
 
   function catalog(path) {
@@ -117,34 +121,42 @@ var modChangelogsLoad = (function () {
     );
   }
 
+  // A mod's card, or null when its changelog has no entry.
+  function card(mod, inTurn) {
+    return readFirst(mod.reads, inTurn).then(function (text) {
+      var entries = text === null ? [] : modChangelogsChangelog.split(text);
+      return entries.length === 0
+        ? null
+        : {
+            identifier: mod.identifier,
+            name: mod.name,
+            version: mod.version,
+            date: mod.date,
+            timestamp: mod.timestamp,
+            entries: entries,
+          };
+    });
+  }
+
   // Resolves with the enabled mods whose changelog has at least one entry,
   // newest first. Never rejects.
   return function () {
-    return records().then(function (list) {
-      var inTurn = queue();
-      var mods = core.sources(list);
-      var reads = mods.map(function (mod) {
-        return readFirst(mod.reads, inTurn).then(function (text) {
-          var entries = text === null ? [] : modChangelogsChangelog.split(text);
-          return entries.length === 0
-            ? null
-            : {
-                identifier: mod.identifier,
-                name: mod.name,
-                version: mod.version,
-                date: mod.date,
-                timestamp: mod.timestamp,
-                entries: entries,
-              };
-        });
-      });
-      return $.when.apply($, reads).then(function () {
+    return records()
+      .then(function (list) {
+        var inTurn = queue();
+        return $.when.apply(
+          $,
+          core.sources(list).map(function (mod) {
+            return card(mod, inTurn);
+          })
+        );
+      })
+      .then(function () {
         return core.order(
           Array.prototype.slice.call(arguments).filter(function (mod) {
             return mod !== null;
           })
         );
       });
-    });
   };
 })();
