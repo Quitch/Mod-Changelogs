@@ -17,6 +17,33 @@
     model.communityTabGroup(showing() ? null : group);
   };
 
+  // The tab is a div, as the stock tabs are, because Legion's menu theme
+  // restyles every button with !important. It takes keys as a button does:
+  // Enter on press, without repeats, and Space on release of a press that
+  // began on the tab. Both click it, so the click sound and other mods' click
+  // handlers run too.
+  var spacePressed = false;
+  var tabKeydown = function (data, event) {
+    var native = event.originalEvent || event;
+    if (event.keyCode === 13 && !native.repeat) {
+      event.currentTarget.click();
+    }
+    if (event.keyCode === 32 && !native.repeat) {
+      spacePressed = true;
+    }
+    return event.keyCode !== 13 && event.keyCode !== 32;
+  };
+  var tabKeyup = function (data, event) {
+    if (event.keyCode === 32 && spacePressed) {
+      spacePressed = false;
+      event.currentTarget.click();
+    }
+    return event.keyCode !== 32;
+  };
+  var tabBlur = function () {
+    spacePressed = false;
+  };
+
   // A held Enter clicks a button or link on every repeat. Knockout and jQuery
   // cancel the key's default action, the click, when the handler returns false.
   var keydown = function (data, event) {
@@ -156,9 +183,27 @@
     }
   });
 
+  // Exiles and other mods that add a tab here keep one tab open through a
+  // shared jQuery event: each announces its own opening and closes when
+  // another announces. The stock tabs do not take part.
+  var menu = "mod-changelogs";
+  showing.subscribe(function (value) {
+    if (value) {
+      $(document).trigger("extMenuOpen", [menu]);
+    }
+  });
+  $(document).on("extMenuOpen.modChangelogs", function (event, id) {
+    if (id !== menu && showing()) {
+      model.communityTabGroup(null);
+    }
+  });
+
   model.modChangelogs = {
     showing: showing,
     toggle: toggle,
+    tabKeydown: tabKeydown,
+    tabKeyup: tabKeyup,
+    tabBlur: tabBlur,
     keydown: keydown,
     text: text,
     mods: mods,

@@ -37,16 +37,20 @@ stock panel goes transparent (`panel-empty`), as it does for the stock tabs.
   between two labels is 6.2px.
 - **Styling.** The tab reuses the stock `left-tab` and `left-tab-active` classes, because
   stock declares the active colours `!important`. Everything else uses the mod's own
-  `mod-changelogs` names, so no rule ties with a stock selector. The tab is a `<button>`
-  (see Accessibility), so `global.css` gives it the stock button background. A
-  `.mod-changelogs-tab` rule clears it to `transparent` and turns off the native button
-  look: that outranks `button` but not the stock `:hover` and `:active` backgrounds. A
-  held Space makes the button `:active` without `:hover`, which no stock tab gets, so
-  stock's pressed colours (`.btn_std_ix:active`, white on `#00B3FF`) would show; an
-  `:active` rule gives it the `.left-tab:hover` colours that a mouse-held stock tab
-  shows. On both backends its computed style matches the NEWS tab at rest, on hover,
-  held by the mouse or by Space, and selected, apart from the side padding and
-  `min-width` above and the last tab's border.
+  `mod-changelogs` names, so no rule ties with a stock selector. The tab is a `<div>`, as
+  the stock tabs are, so a rule for `button` never reaches it. Legion's menu theme, on by
+  default, gives every `<button>` an `!important` dark red fill and border: with the tab
+  a `<button>`, Legion alone showed it as a red box beside plain NEWS and RANKINGS. As a
+  `<div>`, on both backends its computed style matches the NEWS tab at rest, on a real hover,
+  selected, and selected on hover, with no theme, with Legion's, with Bugs', and with
+  both, apart from the side padding and `min-width` above and the last tab's border.
+- **Other mods' tabs.** Exiles adds an EXILES tab that opens on every load of `start`
+  and hides the stock panels by id, not this one. It and other mods that add a tab here
+  keep one open through a jQuery event on `document`, `extMenuOpen`, with the opening
+  tab's name: each tab triggers it when it opens, and closes when another's name
+  arrives. This tab joins in as `mod-changelogs`: it triggers the event when the panel
+  opens, and sets the group to `null` when another tab's event arrives while it is open.
+  Without this, EXILES picked while CHANGELOGS was open showed both panels at once.
 - **Text.** Every string goes through `loc("!LOC:…")` in `changelogs.js`, and the markup
   binds it with `text:`. Stock translates `<loc>` elements once, in `boot_suffix.js`,
   before scene mods load, so a `<loc>` in the inserted markup would never be translated.
@@ -196,11 +200,13 @@ binds them.
   | Version and date            | `#a6c8d0` | 10.21:1   | 8.85:1    | 7.93:1    |
   | Link, also underlined       | `#9fe9ff` | 13.48:1   | 11.69:1   | 10.47:1   |
 
-- **2.1.1 keyboard / 4.1.2 name, role, value:** the tab is a native `<button>`, so Tab
-  reaches it and Enter or Space clicks it, as with any button. The mod's only key handler
-  cancels a held Enter's repeats, which would otherwise open and close the panel at the
-  key-repeat rate; a held Space clicks once, on release. `aria-pressed` follows the
-  panel. The stock tabs are plain `div`s that no key reaches. Each card and entry header
+- **2.1.1 keyboard / 4.1.2 name, role, value:** the tab is a `<div>` with `role="button"`
+  and `tabindex="0"`, so Tab reaches it and a screen reader names it a button. It takes
+  keys as a button does: Enter clicks it on the press and ignores the key's repeats, which
+  would otherwise open and close the panel at the key-repeat rate, and Space clicks it once, on release, if the press began on the tab. Both cancel the key's default action. A key clicks the tab, rather
+  than toggling the panel, so the stock click sound and other mods' click handlers run as
+  for a mouse click. `aria-pressed` follows the panel. The stock tabs are plain `div`s
+  that no key reaches. Each card and entry header
   is a `<button>` with `aria-expanded`, and each link is an `<a href>`, so Tab reaches
   them all in reading order.
 - **2.4.7 / 2.4.13 focus:** stock removes every focus outline (`*:focus { outline: none }`
@@ -245,7 +251,7 @@ Coherent:
    CHANGELOGS hides theirs.
 3. CHANGELOGS again empties the panel, as the stock tabs do.
 4. Tab moves focus to CHANGELOGS, and Enter or Space opens and closes the panel. A held
-   Enter toggles it once.
+   Enter toggles it once, and a held Space once, on release.
 5. The menu opens on NEWS after a restart, even when CHANGELOGS was last open.
 6. No new errors in the client log, including when the panel first opens. Coherent logs
    an INFO line, "Could not recognize the mime type", for each `.md` it reads; that is
@@ -271,3 +277,7 @@ Coherent:
 16. Tab shows a focus outline in the panel, and a mouse press hides it.
 17. With Legion's or Bugs' menu theme on, the headers keep the panel's colours, at rest
     and on hover.
+18. With Legion's theme, Bugs' theme, both, or neither, the CHANGELOGS tab looks like
+    NEWS at rest, on hover, and selected.
+19. With Exiles on, EXILES picked while CHANGELOGS is open closes the panel, and
+    CHANGELOGS picked while EXILES is open closes Exiles' panel.
