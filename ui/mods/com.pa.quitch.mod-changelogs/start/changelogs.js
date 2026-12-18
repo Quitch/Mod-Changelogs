@@ -31,6 +31,21 @@
     return mods().length === 0 ? text.empty : "";
   });
 
+  // A second load runs only when Community Mods' list arrives late, and it
+  // replaces the first even if the first finishes after it.
+  var loads = 0;
+  var load = function () {
+    var mine;
+    loads += 1;
+    mine = loads;
+    modChangelogsLoad(load).then(function (list) {
+      if (mine === loads) {
+        mods(list);
+        read(true);
+      }
+    });
+  };
+
   // Reads every changelog the first time the panel opens, not on every visit
   // to the main menu.
   var opened = showing.subscribe(function (value) {
@@ -38,10 +53,7 @@
       return;
     }
     opened.dispose();
-    modChangelogsLoad().then(function (list) {
-      mods(list);
-      read(true);
-    });
+    load();
   });
 
   model.modChangelogs = {

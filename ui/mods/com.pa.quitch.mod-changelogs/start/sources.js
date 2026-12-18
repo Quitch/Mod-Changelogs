@@ -6,34 +6,32 @@ var modChangelogsLoad = (function () {
   }
 
   // Community Mods loads its list from IndexedDB after the page starts.
-  // installedModsLoaded resolves once it has, or with false after 15 s while
-  // the list may still be loading; then wait for the list itself.
-  function records() {
+  // installedModsLoaded resolves once it has, or with false after 15 s; then
+  // Community Mods goes on with the mods it knows, and so does this. `late`
+  // runs if the list loads, or fails, after that.
+  function records(late) {
     var mods = window.CommunityModsManager;
-    var deferred = $.Deferred();
     if (!mods || typeof mods.installedModsLoaded !== "function") {
       console.log(
         "Mod Changelogs: Community Mods is missing, so no mod is read"
       );
       return resolved([]);
     }
-    function list() {
-      deferred.resolve(mods.installedMods());
-    }
-    mods.installedModsLoaded().done(function (loaded) {
+    return mods.installedModsLoaded().then(function (loaded) {
       var ready = mods.installedMods.ready;
       if (
         !loaded &&
+        typeof late === "function" &&
         ready &&
         typeof ready.state === "function" &&
         ready.state() === "pending"
       ) {
-        ready.always(list);
-      } else {
-        list();
+        ready.always(function () {
+          late();
+        });
       }
+      return mods.installedMods();
     });
-    return deferred.promise();
   }
 
   // CEF logs an error for each coui: read that 404s, so check first.
@@ -134,9 +132,10 @@ var modChangelogsLoad = (function () {
   }
 
   // Resolves with the enabled mods whose changelog has at least one entry,
-  // newest first. Never rejects.
-  return function () {
-    return records().then(function (list) {
+  // newest first. Never rejects. `late`, if given, runs once if Community Mods'
+  // list was not loaded in time and settles later: read again then.
+  return function (late) {
+    return records(late).then(function (list) {
       var inTurn = queue();
       var mods = core.sources(list);
       var reads = mods.map(function (mod) {
