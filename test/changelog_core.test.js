@@ -26,6 +26,31 @@ const bullets = (...items) => ({
 });
 const heads = (entries) =>
   entries.map(({ version, date, title }) => ({ version, date, title }));
+const strong = (...children) => ({ type: "strong", children });
+const em = (...children) => ({ type: "em", children });
+const link = (href, ...children) => ({ type: "link", href, children });
+
+// The deepest run of nested lists, or of nested emphasis, in a parsed tree.
+function nesting(node, type) {
+  if (Array.isArray(node)) {
+    return Math.max(0, ...node.map((child) => nesting(child, type)));
+  }
+  if (!node || typeof node !== "object") {
+    return 0;
+  }
+  const inner = Math.max(
+    ...[node.items, node.blocks, node.children, node.inline].map((child) =>
+      nesting(child, type)
+    )
+  );
+  return inner + (type.includes(node.type) ? 1 : 0);
+}
+
+function timed(work) {
+  const start = process.hrtime.bigint();
+  work();
+  return Number(process.hrtime.bigint() - start) / 1e6;
+}
 
 describe("split", () => {
   it("starts an entry at each ## heading and drops the file's own title", () => {
@@ -111,6 +136,38 @@ describe("split", () => {
     ]);
   });
 
+  it("does not split at a ## heading inside a list item", () => {
+    const entries = core.split(
+      "## 1.1.0\n- a\n\n  ## Notes\n  more\n## 1.0.0\nx"
+    );
+    assert.deepEqual(
+      entries.map((entry) => [entry.version, entry.body]),
+      [
+        ["1.1.0", "- a\n\n  ## Notes\n  more"],
+        ["1.0.0", "x"],
+      ]
+    );
+    assert.deepEqual(
+      core.split(" ## 1.1.0\nx\n   ## 1.0.0\ny").map((entry) => entry.body),
+      ["x", "y"]
+    );
+  });
+
+  it("leaves out Keep a Changelog's link definitions", () => {
+    const entries = core.split(
+      "## [Unreleased]\n\n## [1.0.0] - 2017-06-20\n\n- y\n\n" +
+        "[unreleased]: https://github.com/o/r/compare/v1.0.0...HEAD\n" +
+        '[1.0.0]: <https://github.com/o/r/releases/tag/v1.0.0> "v1.0.0"\n'
+    );
+    assert.deepEqual(heads(entries), [
+      { version: null, date: null, title: "Unreleased" },
+      { version: "1.0.0", date: "2017-06-20", title: null },
+    ]);
+    assert.deepEqual(core.parseBlocks(entries[1].body), [
+      bullets([paragraph(text("y"))]),
+    ]);
+  });
+
   it("does not read #hashtag, ####### or a heading indented four spaces", () => {
     const entries = core.split(
       "## 1.0.0\n#hashtag\n####### seven\n    ## 2.0.0\n"
@@ -136,6 +193,27 @@ describe("parseHeading", () => {
     ["1.0.0 - 2024-13-01", "1.0.0", null, "2024-13-01"],
     ["1.2.0. Release", null, null, "1.2.0. Release"],
     ["build 124755", null, null, "build 124755"],
+    ["v1.0 - Fix (beta)", "1.0", null, "Fix (beta)"],
+    ["v2 - [Beta] build", "2", null, "[Beta] build"],
+    ["(a) and (b)", null, null, "(a) and (b)"],
+    ["Unreleased (2024-01-31)", null, "2024-01-31", "Unreleased"],
+    [
+      "[1.2.0](https://github.com/o/r/compare/v1.1.0...v1.2.0) (2024-01-31)",
+      "1.2.0",
+      "2024-01-31",
+      null,
+    ],
+    ["1.0.0-beta-2", "1.0.0-beta-2", null, null],
+    ["1.0.0+20130313", "1.0.0+20130313", null, null],
+    [
+      "1.0.0-rc.1+build.5 - 2024-01-31",
+      "1.0.0-rc.1+build.5",
+      "2024-01-31",
+      null,
+    ],
+    ["v2.14.0-2023-09-02", "2.14.0", "2023-09-02", null],
+    ["**v1.2.0**", "1.2.0", null, null],
+    ["`v1.2.0` - _Big_ update", "1.2.0", null, "Big update"],
     ["", null, null, null],
   ];
   for (const [heading, version, date, title] of cases) {
@@ -223,7 +301,7 @@ describe("parseBlocks", () => {
   });
 
   it("reads numbered lists and their start", () => {
-    assert.deepEqual(core.parseBlocks("3. three\n4) four\n"), [
+    assert.deepEqual(core.parseBlocks("3. three\n\n4) four\n"), [
       {
         type: "list",
         ordered: true,
@@ -268,6 +346,49 @@ describe("parseBlocks", () => {
     ]);
   });
 
+  it("continues an item's paragraph with a line that cannot start a list", () => {
+    assert.deepEqual(core.parseBlocks("- Raised it in\n2024. Big year"), [
+      bullets([paragraph(text("Raised it in 2024. Big year"))]),
+    ]);
+    assert.deepEqual(core.parseBlocks("3. three\n4) four"), [
+      {
+        type: "list",
+        ordered: true,
+        start: 3,
+        items: [{ blocks: [paragraph(text("three 4) four"))] }],
+      },
+    ]);
+  });
+
+  it("joins a lazy line to the paragraph of the innermost item", () => {
+    assert.deepEqual(core.parseBlocks("- a\n  - b\nc"), [
+      bullets([paragraph(text("a")), bullets([paragraph(text("b c"))])]),
+    ]);
+  });
+
+  it("does not continue an item that ends with a heading or code", () => {
+    assert.deepEqual(core.parseBlocks("- ### Head\ntext"), [
+      bullets([{ type: "heading", level: 3, inline: [text("Head")] }]),
+      paragraph(text("text")),
+    ]);
+    assert.deepEqual(core.parseBlocks("- ```\n  code\nmore"), [
+      bullets([{ type: "code", info: "", text: "code" }]),
+      paragraph(text("more")),
+    ]);
+    assert.deepEqual(core.parseBlocks("- ```\n  code\n  ```\nmore"), [
+      bullets([{ type: "code", info: "", text: "code" }]),
+      paragraph(text("more")),
+    ]);
+  });
+
+  it("starts the next item at a sibling marker, even an empty one", () => {
+    const items = (markdown) =>
+      core.parseBlocks(markdown).map((block) => block.items.length);
+    assert.deepEqual(items("1. a\n2. b\n3. c"), [3]);
+    assert.deepEqual(items("- a\n-\n- c"), [3]);
+    assert.deepEqual(items("1. a\n   - x\n2. b"), [2]);
+  });
+
   it("ends an item at a less indented line after a blank", () => {
     assert.deepEqual(core.parseBlocks("- item\n\nafter"), [
       bullets([paragraph(text("item"))]),
@@ -293,6 +414,44 @@ describe("parseBlocks", () => {
     ]);
     assert.deepEqual(core.parseBlocks("- a\n \t- b\n"), [
       bullets([paragraph(text("a")), bullets([paragraph(text("b"))])]),
+    ]);
+  });
+
+  it("reads a tab after a marker as the space before the content", () => {
+    assert.deepEqual(core.parseBlocks("-\tfoo"), [
+      bullets([paragraph(text("foo"))]),
+    ]);
+    assert.deepEqual(core.parseBlocks("1.\tfoo\n\n    bar"), [
+      {
+        type: "list",
+        ordered: true,
+        start: 1,
+        items: [{ blocks: [paragraph(text("foo")), paragraph(text("bar"))] }],
+      },
+    ]);
+  });
+
+  it("keeps lists nested past sixteen levels as text", () => {
+    const blocks = core.parseBlocks("- ".repeat(5000) + "x");
+    assert.equal(nesting(blocks, ["list"]), 16);
+  });
+
+  it("leaves out a link definition, but not a line that only looks like one", () => {
+    assert.deepEqual(
+      core.parseBlocks(
+        "[a]: https://a.b\n[b]: https://c.d 'title'\n\n[AI]: better targeting"
+      ),
+      [paragraph(text("[AI]: better targeting"))]
+    );
+    assert.deepEqual(core.parseBlocks("[a]: https://a.b more"), [
+      paragraph(
+        text("[a]: "),
+        link("https://a.b", text("https://a.b")),
+        text(" more")
+      ),
+    ]);
+    assert.deepEqual(core.parseBlocks("Fixed:\n[1]: https://x.y"), [
+      paragraph(text("Fixed: [1]: "), link("https://x.y", text("https://x.y"))),
     ]);
   });
 
@@ -406,6 +565,52 @@ describe("parseInline", () => {
     assert.deepEqual(core.parseInline("*a *"), [text("*a *")]);
   });
 
+  it("splits a run of three marks into bold and italic", () => {
+    const cases = [
+      ["***both***", [em(strong(text("both")))]],
+      ["**bold *italic***", [strong(text("bold "), em(text("italic")))]],
+      ["*a **b***", [em(text("a "), strong(text("b")))]],
+      ["***a** b*", [em(strong(text("a")), text(" b"))]],
+      ["***a* b**", [strong(em(text("a")), text(" b"))]],
+      ["**a*", [text("*"), em(text("a"))]],
+    ];
+    for (const [markdown, nodes] of cases) {
+      assert.deepEqual(core.parseInline(markdown), nodes, markdown);
+    }
+  });
+
+  it("follows CommonMark's flanking rules", () => {
+    assert.deepEqual(core.parseInline("foo*bar* *baz*qux"), [
+      text("foo"),
+      em(text("bar")),
+      text(" "),
+      em(text("baz")),
+      text("qux"),
+    ]);
+    assert.deepEqual(core.parseInline('a*"b"* and _a_b'), [
+      text('a*"b"* and _a_b'),
+    ]);
+  });
+
+  it("keeps emphasis nested past sixteen levels as text", () => {
+    const nodes = core.parseInline(
+      "*a _".repeat(3000) + "x" + " b_ c*".repeat(3000)
+    );
+    assert.equal(nesting(nodes, ["em", "strong"]), 16);
+  });
+
+  it("reads unclosed delimiters and brackets in linear time", () => {
+    for (const markdown of [
+      "*a ".repeat(20000),
+      "_a ".repeat(20000),
+      "[".repeat(20000),
+      "https:///".repeat(8000),
+      "https://a" + ")".repeat(60000),
+    ]) {
+      assert.ok(timed(() => core.parseInline(markdown)) < 1000);
+    }
+  });
+
   it("reads double backtick code and trims one space each side", () => {
     assert.deepEqual(core.parseInline("`` a`b `` and `  `"), [
       { type: "code", text: "a`b" },
@@ -439,6 +644,21 @@ describe("parseInline", () => {
         ],
       },
     ]);
+  });
+
+  it("never puts a link inside another link", () => {
+    assert.deepEqual(
+      core.parseInline(
+        "[see https://a.b](https://c.d) [[a](https://b.c)](https://d.e) [<https://e.f>](https://g.h)"
+      ),
+      [
+        link("https://c.d", text("see https://a.b")),
+        text(" "),
+        link("https://d.e", text("[a](https://b.c)")),
+        text(" "),
+        link("https://g.h", text("<https://e.f>")),
+      ]
+    );
   });
 
   it("shows the address of a link with an empty label", () => {
@@ -521,6 +741,13 @@ describe("parseInline", () => {
     assert.deepEqual(core.parseInline(String.raw`\*not\* \_this\_ \a`), [
       text(String.raw`*not* _this_ \a`),
     ]);
+  });
+
+  it("keeps a backslash at the end of the text", () => {
+    assert.deepEqual(core.parseInline("Moved to C:\\Mods\\"), [
+      text("Moved to C:\\Mods\\"),
+    ]);
+    assert.deepEqual(core.parseInline("[a\\"), [text("[a\\")]);
   });
 
   it("keeps markup that is not in the subset as text", () => {
