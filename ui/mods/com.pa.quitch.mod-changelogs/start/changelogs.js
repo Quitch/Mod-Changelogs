@@ -13,10 +13,20 @@
     return model.communityTabGroup() === group;
   });
 
+  var toggle = function () {
+    model.communityTabGroup(showing() ? null : group);
+  };
+
   model.modChangelogs = {
     showing: showing,
-    toggle: function () {
-      model.communityTabGroup(showing() ? null : group);
+    toggle: toggle,
+    // Knockout cancels the key's default action unless the handler returns true.
+    keydown: function (data, event) {
+      if (event.keyCode === 13 || event.keyCode === 32) {
+        toggle();
+        return false;
+      }
+      return true;
     },
     text: {
       tab: loc("!LOC:CHANGELOGS"),

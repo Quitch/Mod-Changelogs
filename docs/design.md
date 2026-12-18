@@ -53,6 +53,11 @@ stock panel goes transparent (`panel-empty`), as it does for the stock tabs.
   | --------- | --------- | ------------------ |
   | Body text | `#d2fffd` | 16.85:1            |
 
+- **2.1.1 keyboard / 4.1.2 name, role, value:** the tab is `role="button"` with
+  `tabindex="0"`, so Tab reaches it, and Enter or Space toggles it, as a click does.
+  `aria-pressed` follows the panel. The stock tabs are plain `div`s that no key reaches.
+  Stock removes every focus outline (`*:focus { outline: none }` in `global.css`), so
+  focus is not visible here either; the mod keeps the stock look.
 - **2.2.2 / 2.3.3 motion:** no animation, transition, or flashing.
 - **3.1.5 reading level:** plain wording, wrapped in `loc("!LOC:…")` so Mod Translations
   can supply translations.
@@ -86,5 +91,6 @@ Coherent:
 2. CHANGELOGS shows the panel and marks the tab active. NEWS or RANKINGS hides it, and
    CHANGELOGS hides theirs.
 3. CHANGELOGS again empties the panel, as the stock tabs do.
-4. The menu opens on NEWS after a restart, even when CHANGELOGS was last open.
-5. No new errors in the client log.
+4. Tab moves focus to CHANGELOGS, and Enter or Space opens and closes the panel.
+5. The menu opens on NEWS after a restart, even when CHANGELOGS was last open.
+6. No new errors in the client log.
