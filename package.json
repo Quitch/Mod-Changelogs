@@ -4,8 +4,8 @@
   "scripts": {
     "lint:js": "eslint .",
     "lint:css": "stylelint \"**/*.css\"",
-    "lint:md": "markdownlint-cli2 \"**/*.md\" \"!node_modules\"",
-    "format:md": "prettier --write \"**/*.md\" && markdownlint-cli2 --fix \"**/*.md\" \"!node_modules\"",
+    "lint:md": "markdownlint-cli2 \"**/*.md\" \"!node_modules\" \"!test/fixtures\"",
+    "format:md": "prettier --write \"**/*.md\" && markdownlint-cli2 --fix \"**/*.md\" \"!node_modules\" \"!test/fixtures\"",
     "format:css": "prettier --write \"**/*.css\" && stylelint --fix \"**/*.css\"",
     "format:check": "prettier --check .",
     "format:write": "prettier --write .",

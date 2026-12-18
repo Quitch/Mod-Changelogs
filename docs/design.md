@@ -51,6 +51,49 @@ stock panel goes transparent (`panel-empty`), as it does for the stock tabs.
   binds it with `text:`. Stock translates `<loc>` elements once, in `boot_suffix.js`,
   before scene mods load, so a `<loc>` in the inserted markup would never be translated.
 
+## The parser
+
+`changelog_core.js` turns a changelog into entries, and an entry's body into blocks. It
+has no DOM or engine access, so Node tests it against fixtures cut from real changelogs:
+Quitch's mods, Second Wave, Sandbox Utilities, and Icarus Maps. The fixtures keep their
+authors' formatting, so Prettier and markdownlint skip `test/fixtures`. A file parses the
+same with `\n`, `\r\n`, or `\r` line ends, and with or without a byte order mark.
+
+- **Entries.** An entry starts at each `##` heading, or at each `#` heading when the file
+  has no `##`, as Icarus Maps' has not. A heading inside fenced code or a list item does
+  not count. Text before the first entry, such as the file's `# CHANGELOG` and an
+  introduction, is left out. A file with text but no heading is one entry with no
+  heading.
+- **Headings.** The heading's markup is read first, so `**v1.2.0**` and release-please's
+  `[1.2.0](compare link)` give their text. A version at the start of the heading
+  (`v1.2.0`, `[1.2.0]`, `1.2.0`, `1.2.0-beta.1`, `1.2.0+build.5`, `v2`) and a date
+  anywhere in it (`YYYY-MM-DD` or `YYYY/MM/DD`, kept as `YYYY-MM-DD`, with any brackets
+  around it) are taken out. What is left, without separators at its ends or brackets
+  around all of it, is the title, such as `Unreleased` from `[Unreleased]`. A date in
+  another form stays in the title: GWO's `v4.0.2 - 2020-08-1` has the version `4.0.2`
+  and the title `2020-08-1`.
+- **Body.** A subset of CommonMark: headings; bullet and numbered lists, nested by
+  indentation, with lazy continuation lines; paragraphs; and fenced code. Where
+  implementations differ, it follows micromark, the CommonMark reference: a line that
+  starts with an item marker, such as `2024. Big year`, starts a list, and only spaces
+  and tabs count as blank or as indentation. Link reference definitions to `http` and
+  `https` addresses, which Keep a Changelog ends a file with, are left out. Inside the
+  blocks: bold, italic, code spans, backslash escapes, and `http` and `https` links,
+  written as `[text](url)`, `<url>`, or a bare address. Bold and italic follow
+  CommonMark's delimiter rules, so `***both***` is both. A link's text never holds
+  another link: one inside it shows as text. Lists or emphasis nested more than 16 deep
+  stay as text, so code that walks the tree cannot run out of stack. Anything else stays
+  as the text it is written as: block quotes, tables, HTML, images, setext headings,
+  thematic breaks, indented code, reference links, hard line breaks, and links to other
+  schemes. The result is a tree of plain objects, never HTML.
+- **Cost.** GWO's 156 KB changelog, the largest tested, splits into 347 entries in 2 to
+  70 ms, and parsing every one of their bodies takes 4 to 120 ms. CEF gives the low
+  figures and Coherent the high ones, and the time for one engine varies up to tenfold
+  between runs. The view parses a body only when it first shows it. Unclosed brackets
+  and emphasis marks cost one pass, not one each: 60 KB of `*a` parses in under 30 ms on
+  both. Lazy lines are read once each: 100,000 of them, 200 KB, split and parse in under
+  0.1 s each on both.
+
 ## Accessibility (WCAG 2.2 AAA)
 
 - **1.4.6 contrast:** every element that carries text draws its own solid background, so
@@ -108,3 +151,5 @@ Coherent:
    Enter toggles it once.
 5. The menu opens on NEWS after a restart, even when CHANGELOGS was last open.
 6. No new errors in the client log.
+7. The parser, run in the page on real changelogs read through `coui:`, gives the same
+   entries and blocks as Node does on the same files.
