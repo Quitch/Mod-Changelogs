@@ -203,8 +203,7 @@ binds them.
 - **2.1.1 keyboard / 4.1.2 name, role, value:** the tab is a `<div>` with `role="button"`
   and `tabindex="0"`, so Tab reaches it and a screen reader names it a button. It takes
   keys as a button does: Enter clicks it on the press and ignores the key's repeats, which
-  would otherwise open and close the panel at the key-repeat rate, and Space clicks it
-  once, on release. Both cancel the key's default action. A key clicks the tab, rather
+  would otherwise open and close the panel at the key-repeat rate, and Space clicks it once, on release, if the press began on the tab. Both cancel the key's default action. A key clicks the tab, rather
   than toggling the panel, so the stock click sound and other mods' click handlers run as
   for a mouse click. `aria-pressed` follows the panel. The stock tabs are plain `div`s
   that no key reaches. Each card and entry header

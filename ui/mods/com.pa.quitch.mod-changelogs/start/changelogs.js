@@ -19,20 +19,29 @@
 
   // The tab is a div, as the stock tabs are, because Legion's menu theme
   // restyles every button with !important. It takes keys as a button does:
-  // Enter on press, without repeats, and Space on release. Both click it, so
-  // the click sound and other mods' click handlers run too.
+  // Enter on press, without repeats, and Space on release of a press that
+  // began on the tab. Both click it, so the click sound and other mods' click
+  // handlers run too.
+  var spacePressed = false;
   var tabKeydown = function (data, event) {
     var native = event.originalEvent || event;
     if (event.keyCode === 13 && !native.repeat) {
       event.currentTarget.click();
     }
+    if (event.keyCode === 32 && !native.repeat) {
+      spacePressed = true;
+    }
     return event.keyCode !== 13 && event.keyCode !== 32;
   };
   var tabKeyup = function (data, event) {
-    if (event.keyCode === 32) {
+    if (event.keyCode === 32 && spacePressed) {
+      spacePressed = false;
       event.currentTarget.click();
     }
     return event.keyCode !== 32;
+  };
+  var tabBlur = function () {
+    spacePressed = false;
   };
 
   // A held Enter clicks a button or link on every repeat. Knockout and jQuery
@@ -194,6 +203,7 @@
     toggle: toggle,
     tabKeydown: tabKeydown,
     tabKeyup: tabKeyup,
+    tabBlur: tabBlur,
     keydown: keydown,
     text: text,
     mods: mods,
