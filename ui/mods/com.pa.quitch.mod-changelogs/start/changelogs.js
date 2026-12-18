@@ -17,6 +17,33 @@
     model.communityTabGroup(showing() ? null : group);
   };
 
+  var text = {
+    tab: loc("!LOC:CHANGELOGS"),
+    reading: loc("!LOC:Reading changelogs..."),
+    empty: loc("!LOC:No enabled mod has a changelog."),
+  };
+  var mods = ko.observableArray([]);
+  var read = ko.observable(false);
+  var note = ko.pureComputed(function () {
+    if (!read()) {
+      return text.reading;
+    }
+    return mods().length === 0 ? text.empty : "";
+  });
+
+  // Reads every changelog the first time the panel opens, not on every visit
+  // to the main menu.
+  var opened = showing.subscribe(function (value) {
+    if (!value) {
+      return;
+    }
+    opened.dispose();
+    modChangelogsLoad().then(function (list) {
+      mods(list);
+      read(true);
+    });
+  });
+
   model.modChangelogs = {
     showing: showing,
     toggle: toggle,
@@ -26,10 +53,9 @@
       var native = event.originalEvent || event;
       return !(event.keyCode === 13 && native.repeat);
     },
-    text: {
-      tab: loc("!LOC:CHANGELOGS"),
-      empty: loc("!LOC:No enabled mod has a changelog."),
-    },
+    text: text,
+    mods: mods,
+    note: note,
   };
 
   // Scene mods load before ko.applyBindings, so stock binds this markup.

@@ -121,6 +121,37 @@ export default defineConfig([
     },
   },
   {
+    // Defined by the core files, which modinfo.json loads first, and JSZip,
+    // which ui/boot.json makes global in every scene. The function this file
+    // defines is called by changelogs.js.
+    files: ["ui/**/start/sources.js"],
+    languageOptions: {
+      globals: {
+        modChangelogsChangelog: "readonly",
+        modChangelogsSources: "readonly",
+        JSZip: "readonly",
+      },
+    },
+    rules: {
+      "no-unused-vars": [
+        "error",
+        {
+          caughtErrors: "none",
+          varsIgnorePattern: "^modChangelogsLoad$",
+        },
+      ],
+    },
+  },
+  {
+    // Defined by sources.js, which modinfo.json loads first.
+    files: ["ui/**/start/changelogs.js"],
+    languageOptions: {
+      globals: {
+        modChangelogsLoad: "readonly",
+      },
+    },
+  },
+  {
     // Node-side tooling, not shipped, so not bound by the Chrome 40 constraint.
     files: ["scripts/**/*.js", "test/**/*.js"],
     languageOptions: {

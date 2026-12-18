@@ -94,6 +94,44 @@ same with `\n`, `\r\n`, or `\r` line ends, and with or without a byte order mark
   both. Lazy lines are read once each: 100,000 of them, 200 KB, split and parse in under
   0.1 s each on both.
 
+## Reading the changelogs
+
+`sources.js` reads the changelogs the first time the panel opens, not on every visit to
+the main menu, so a player who never opens it pays nothing. `sources_core.js` holds the
+decisions that need no engine, so Node tests them.
+
+- **Which mods.** The records in Community Mods' list
+  (`CommunityModsManager.installedMods()`) that are enabled, client and server. Community
+  Mods loads that list from IndexedDB after the page starts, so the read waits for
+  `installedModsLoaded()`, which resolves when the list is loaded or after 15 s and never
+  rejects. Without Community Mods the panel shows the empty note and logs one line. The
+  records are saved data, so any field may be missing or of another type: a record with
+  no identifier or no usable path is left out, and an identifier listed twice gets one
+  card.
+- **Where.** A changelog is a `CHANGELOG.md`, in any case, in the root of the mod.
+  - A folder mod (`installedPath` `/client_mods/<folder>/` or `/server_mods/<folder>/`)
+    is read through `coui:` at its folder. The `coui:` file system ignores case.
+  - An enabled client zip is mounted by Community Mods at its `mountPath`, so it is read
+    there through `coui:` first.
+  - Server zips are not mounted in `start`. `api.file.zip.catalog` lists a zip's files
+    without mounting it, and only a zip with a changelog in its root is fetched, whole,
+    and opened with JSZip (v2, global in every scene through `ui/boot.json`). The mod
+    does not mount zips itself, because a local server inherits the mounts.
+  - Each `coui:` file is checked with `api.file.exists` before it is read, because CEF
+    logs an error for each `coui:` read that 404s. The check ignores case too.
+  - Paths are escaped one segment at a time, so a `#`, `?`, or `%` in a folder name stays
+    in the path. `coui:` decodes the escapes on both backends.
+- **Result.** One card for each mod whose changelog has at least one entry, newest first
+  by Community Mods' `timestamp`, which it takes from the mod's `date`; mods with no date
+  come last, then by name. A card shows the mod's `display_name`, or its identifier when
+  it has none, its version, and its date (blank for Community Mods' `Unknown`). A failed
+  read gives no card and never an error.
+- **Cost.** Zips are read one at a time, because each fetch loads a whole archive. On
+  build 124755, with 37 enabled mods and 16 changelogs on CEF, and 35 and 15 on
+  Coherent, the first open took 195 to 257 ms on both. Listing Legion's 49 MB client zip
+  took 37 ms. Reading Second Wave's 20.9 MB companion zip took 58 ms on CEF and 46 ms on
+  Coherent, and opening it 9 and 20 ms.
+
 ## Accessibility (WCAG 2.2 AAA)
 
 - **1.4.6 contrast:** every element that carries text draws its own solid background, so
@@ -103,9 +141,11 @@ same with `\n`, `\r\n`, or `\r` line ends, and with or without a byte order mark
   exception: it keeps the stock tab look, so its rules may use only `transparent` and
   the colours of the stock `.left-tab:hover`, and the test checks that. Current values:
 
-  | Use       | Colour    | Ratio on `#031820` |
-  | --------- | --------- | ------------------ |
-  | Body text | `#d2fffd` | 16.85:1            |
+  | Use              | Colour    | Ratio on `#031820` |
+  | ---------------- | --------- | ------------------ |
+  | Body text        | `#d2fffd` | 16.85:1            |
+  | Mod name         | `#61e6ff` | 12.35:1            |
+  | Version and date | `#a6c8d0` | 10.21:1            |
 
 - **2.1.1 keyboard / 4.1.2 name, role, value:** the tab is a native `<button>`, so Tab
   reaches it and Enter or Space clicks it, as with any button. The mod's only key handler
@@ -114,6 +154,9 @@ same with `\n`, `\r\n`, or `\r` line ends, and with or without a byte order mark
   panel. The stock tabs are plain `div`s that no key reaches.
   Stock removes every focus outline (`*:focus { outline: none }` in `global.css`), so
   focus is not visible here either; the mod keeps the stock look.
+- **4.1.3 status messages:** the note is a `role="status"` region. It says that the
+  changelogs are being read, then that no mod has one, or nothing. When it is empty, it
+  stays in the page with no size, so a screen reader announces the next status.
 - **2.2.2 / 2.3.3 motion:** no animation, transition, or flashing.
 - **3.1.5 reading level:** plain wording, wrapped in `loc("!LOC:…")` so Mod Translations
   can supply translations.
@@ -150,6 +193,12 @@ Coherent:
 4. Tab moves focus to CHANGELOGS, and Enter or Space opens and closes the panel. A held
    Enter toggles it once.
 5. The menu opens on NEWS after a restart, even when CHANGELOGS was last open.
-6. No new errors in the client log.
+6. No new errors in the client log, including when the panel first opens. Coherent logs
+   an INFO line, "Could not recognize the mime type", for each `.md` it reads; that is
+   expected.
 7. The parser, run in the page on real changelogs read through `coui:`, gives the same
    entries and blocks as Node does on the same files.
+8. The first open shows "Reading changelogs...", then one card for each enabled mod with
+   a changelog in its root: folder mods, client zips, and server zips. A mod without a
+   changelog, and a disabled mod, has no card. The cards are newest first.
+9. With no such mod, the panel says that no enabled mod has a changelog.
