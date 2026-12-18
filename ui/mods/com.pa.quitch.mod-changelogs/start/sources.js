@@ -5,6 +5,17 @@ var modChangelogsLoad = (function () {
     return $.Deferred().resolve(value).promise();
   }
 
+  // True while Community Mods' list has neither loaded nor failed.
+  function loading(mods) {
+    var ready = mods.installedMods.ready;
+    return (
+      Boolean(ready) &&
+      typeof ready.state === "function" &&
+      ready.state() === "pending" &&
+      typeof mods.ready === "function"
+    );
+  }
+
   // Community Mods loads its list from IndexedDB after the page starts.
   // installedModsLoaded resolves once it has, or with false after 15 s; then
   // Community Mods goes on with the mods it knows, and so does this. `late`
@@ -18,16 +29,13 @@ var modChangelogsLoad = (function () {
       return resolved([]);
     }
     return mods.installedModsLoaded().then(function (loaded) {
-      var ready = mods.installedMods.ready;
-      if (
-        !loaded &&
-        typeof late === "function" &&
-        ready &&
-        typeof ready.state === "function" &&
-        ready.state() === "pending"
-      ) {
-        ready.always(function () {
-          late();
+      if (!loaded && typeof late === "function" && loading(mods)) {
+        // A list still kept in localStorage is copied in after the load, and
+        // Community Mods' ready() settles after that copy.
+        mods.installedMods.ready.always(function () {
+          mods.ready().always(function () {
+            late();
+          });
         });
       }
       return mods.installedMods();
