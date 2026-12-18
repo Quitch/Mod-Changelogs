@@ -76,16 +76,16 @@ same with `\n`, `\r\n`, or `\r` line ends, and with or without a byte order mark
   indentation, with lazy continuation lines; paragraphs; and fenced code. Where
   implementations differ, it follows micromark, the CommonMark reference: a line that
   starts with an item marker, such as `2024. Big year`, starts a list, and only spaces
-  and tabs count as blank or as indentation. Link reference definitions, which Keep a
-  Changelog ends a file with, are left out. Inside the blocks: bold, italic, code spans,
-  backslash escapes, and `http` and `https` links, written as `[text](url)`, `<url>`, or
-  a bare address. Bold and italic follow CommonMark's delimiter rules, so `***both***`
-  is both. A link's text never holds another link: one inside it shows as text. Lists or
-  emphasis nested more than 16 deep stay as text, so code that walks the tree cannot run
-  out of stack. Anything else stays as the text it is written as: block quotes, tables,
-  HTML, images, setext headings, thematic breaks, indented code, reference links, hard
-  line breaks, and links to other schemes. The result is a tree of plain objects, never
-  HTML.
+  and tabs count as blank or as indentation. Link reference definitions to `http` and
+  `https` addresses, which Keep a Changelog ends a file with, are left out. Inside the
+  blocks: bold, italic, code spans, backslash escapes, and `http` and `https` links,
+  written as `[text](url)`, `<url>`, or a bare address. Bold and italic follow
+  CommonMark's delimiter rules, so `***both***` is both. A link's text never holds
+  another link: one inside it shows as text. Lists or emphasis nested more than 16 deep
+  stay as text, so code that walks the tree cannot run out of stack. Anything else stays
+  as the text it is written as: block quotes, tables, HTML, images, setext headings,
+  thematic breaks, indented code, reference links, hard line breaks, and links to other
+  schemes. The result is a tree of plain objects, never HTML.
 - **Cost.** GWO's 156 KB changelog, the largest tested, splits into 347 entries in 2 to
   70 ms, and parsing every one of their bodies takes 4 to 120 ms. CEF gives the low
   figures and Coherent the high ones, and the time for one engine varies up to tenfold

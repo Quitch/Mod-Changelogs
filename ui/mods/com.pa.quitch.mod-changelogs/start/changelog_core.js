@@ -7,10 +7,8 @@ var modChangelogsChangelog = (function () {
   var HEADING = /^ {0,3}(#{1,6})(?=[ \t]|$)/;
   var FENCE = /^( {0,3})(`{3,}|~{3,})/;
   var ITEM = /^( {0,3})([-*+]|(\d{1,9})([.)]))(?=[ \t]|$)/;
-  // A definition's address ends at a space or an ASCII control character, as in
-  // CommonMark, so a Unicode space after it is part of it.
-  var DEFINITION =
-    /^ {0,3}\[[^\]]+\]:[ \t]*<?https?:\/\/[!-;=?-~\u0080-\uffff]+>?/i;
+  var DEFINITION_LABEL = /^ {0,3}\[/;
+  var SCHEME = /^https?:\/\//i;
   var DEFINITION_TITLE = /^(?:"[^"]*"|'[^']*'|\([^)]*\))$/;
   var DATE = /(^|\D)(\d{4})([-/])(\d{2})\3(\d{2})(?!\d)/;
   var VERSION =
@@ -187,15 +185,97 @@ var modChangelogsChangelog = (function () {
     );
   }
 
-  // A link reference definition, as Keep a Changelog ends a file with.
+  // A backslash escapes the punctuation after it, so a scan steps over both.
+  function stepOver(line, at) {
+    return line.charAt(at) === "\\" && isPunctuation(line.charAt(at + 1))
+      ? at + 2
+      : at + 1;
+  }
+
+  // The index after a definition's `[label]:`, or -1.
+  function definitionLabel(line) {
+    var open = DEFINITION_LABEL.exec(line);
+    var i;
+    if (!open) {
+      return -1;
+    }
+    i = open[0].length;
+    while (
+      i < line.length &&
+      line.charAt(i) !== "]" &&
+      line.charAt(i) !== "["
+    ) {
+      i = stepOver(line, i);
+    }
+    return line.charAt(i) === "]" &&
+      line.charAt(i + 1) === ":" &&
+      strip(line.slice(open[0].length, i)) !== ""
+      ? i + 2
+      : -1;
+  }
+
+  function isSpaceOrControl(character) {
+    var code = character.charCodeAt(0);
+    return code <= 32 || code === 127;
+  }
+
+  // CommonMark's destinations: `<...>` with no other angle bracket in it, or
+  // text with no space or control character and balanced parentheses.
+  function angleDestination(line, at) {
+    var i = at + 1;
+    while (
+      i < line.length &&
+      line.charAt(i) !== ">" &&
+      line.charAt(i) !== "<"
+    ) {
+      i = stepOver(line, i);
+    }
+    return line.charAt(i) === ">"
+      ? { href: line.slice(at + 1, i), end: i + 1 }
+      : null;
+  }
+
+  function destination(line, at) {
+    var i = at;
+    var depth = 0;
+    if (line.charAt(at) === "<") {
+      return angleDestination(line, at);
+    }
+    while (i < line.length && !isSpaceOrControl(line.charAt(i))) {
+      if (line.charAt(i) === "(") {
+        depth++;
+      } else if (line.charAt(i) === ")") {
+        depth--;
+      }
+      if (depth < 0) {
+        return null;
+      }
+      i = stepOver(line, i);
+    }
+    return depth === 0 ? { href: line.slice(at, i), end: i } : null;
+  }
+
+  // A link reference definition to an `http` or `https` address, as Keep a
+  // Changelog ends a file with.
   function definition(line) {
-    var match = DEFINITION.exec(line);
+    var at = definitionLabel(line);
+    var target;
     var rest;
-    if (!match) {
+    if (at < 0) {
       return false;
     }
-    rest = strip(line.slice(match[0].length));
-    return rest === "" || DEFINITION_TITLE.test(rest);
+    while (isTabOrSpace(line.charAt(at))) {
+      at++;
+    }
+    target = destination(line, at);
+    if (!target || !SCHEME.test(target.href)) {
+      return false;
+    }
+    rest = line.slice(target.end);
+    return (
+      strip(rest) === "" ||
+      (isTabOrSpace(rest.charAt(0)) && DEFINITION_TITLE.test(strip(rest)))
+    );
   }
 
   function takeDate(text) {
@@ -495,12 +575,15 @@ var modChangelogsChangelog = (function () {
   // continuation line does not count, but the first line's does.
   function paragraph(lines, at, out) {
     var end = paragraphEnd(lines, at);
-    var text = lines.slice(at, end);
-    var first = true;
-    while (text.length > 0 && definition(first ? text[0] : strip(text[0]))) {
-      text.shift();
-      first = false;
+    var start = at;
+    var text;
+    while (
+      start < end &&
+      definition(start === at ? lines[start] : strip(lines[start]))
+    ) {
+      start++;
     }
+    text = lines.slice(start, end);
     if (text.length > 0) {
       out.push({
         type: "paragraph",

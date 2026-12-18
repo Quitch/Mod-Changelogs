@@ -392,6 +392,12 @@ describe("parseBlocks", () => {
     assert.ok(timed(() => core.parseBlocks(markdown)) < 1000);
   });
 
+  it("reads link definitions in linear time", () => {
+    const markdown = "[a]: https://x.co\n".repeat(100000);
+    assert.ok(timed(() => core.parseBlocks(markdown)) < 1000);
+    assert.deepEqual(core.parseBlocks(markdown), []);
+  });
+
   it("does not continue an item that ends with a heading or code", () => {
     assert.deepEqual(core.parseBlocks("- ### Head\ntext"), [
       bullets([{ type: "heading", level: 3, inline: [text("Head")] }]),
@@ -501,6 +507,38 @@ describe("parseBlocks", () => {
     ]);
     assert.deepEqual(core.parseBlocks("- [a]: https://x.co\nfoo"), [
       bullets([paragraph(text("foo"))]),
+    ]);
+    for (const line of [
+      "[a]: https://x.co(b)",
+      "[a]: https://x.co\\(",
+      "[a]: https://x.co<",
+      "[a]: <https://x.co a>",
+      "[a]: <https://x.co\\>>",
+      "[a\\]b]: https://x.co",
+      "[\u00a0]: https://x.co",
+      "[a]:https://x.co",
+    ]) {
+      assert.deepEqual(core.parseBlocks(line), [], line);
+    }
+    for (const line of [
+      "[a]: https://x.co(\u00a0",
+      "[a]: https://x.co((b)",
+      "[a]: https://x.co)\u00a0",
+      "[a]: <https://x.co\u00a0",
+      '[a]: <https://x.co>"t"',
+      "[ ]: https://x.co",
+      "[a[b]: https://x.co",
+    ]) {
+      assert.equal(core.parseBlocks(line).length, 1, line);
+    }
+    assert.deepEqual(core.parseBlocks("- [a]: https://x.co)\u00a0\n  b"), [
+      bullets([
+        paragraph(
+          text("[a]: "),
+          link("https://x.co", text("https://x.co")),
+          text(")\u00a0 b")
+        ),
+      ]),
     ]);
     assert.deepEqual(
       core.parseBlocks("- [a]: https://x.co\n[b]: https://y.co\nfoo"),
