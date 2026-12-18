@@ -1,10 +1,10 @@
 "use strict";
 
-// WCAG 2.2 AAA text contrast (1.4.6): every text colour reaches 7:1 against
-// every background the stylesheet draws. Both must be solid hex, so the ratio
-// does not depend on the menu art behind the panel. The one exception is the
-// tab, which keeps the stock tab look: it clears its button background to
-// transparent and takes its text colour from stock. See docs/design.md.
+// WCAG 2.2 AAA text contrast (1.4.6): in the panel, every text colour reaches
+// 7:1 against every background the stylesheet draws. Both must be solid hex, so
+// the ratio does not depend on the menu art behind the panel. The tab keeps the
+// stock tab look instead, so its rules may use only colours the stock tab rules
+// use. See docs/design.md.
 
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
@@ -57,36 +57,42 @@ const rules = [
 
 const BACKGROUND = "background(?:-color)?";
 const SOLID = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
-const TAB = "mod-changelogs-tab";
+
+// The values stock's .left-tab:hover uses (start.css), plus transparent, which
+// clears the background global.css gives every button.
+const STOCK_TAB = {
+  backgrounds: ["transparent", "rgba(0, 179, 255, 0.08)"],
+  colours: ["#61e6ff"],
+};
+
+const isTab = (rule) => rule.selector.includes("mod-changelogs-tab");
+const tabRules = rules.filter(isTab);
+const panelRules = rules.filter((rule) => !isTab(rule));
+const all = (property, list) =>
+  list.flatMap((rule) => values(property, rule.body));
 
 describe("stylesheet contrast", () => {
-  const backgrounds = values(BACKGROUND, css).filter(
-    (v) => v !== "transparent"
-  );
-  const colours = values("color", css);
+  const backgrounds = all(BACKGROUND, panelRules);
+  const colours = all("color", panelRules);
 
-  it("draws only solid hex backgrounds, apart from clearing the tab's", () => {
-    assert.ok(backgrounds.length > 0);
-    for (const rule of rules) {
-      for (const background of values(BACKGROUND, rule.body)) {
-        if (background === "transparent") {
-          assert.equal(rule.selector, "." + TAB);
-        } else {
-          assert.match(background, SOLID);
-        }
-      }
-    }
-  });
-
-  it("leaves the tab's text colour to stock", () => {
-    const tabRules = rules.filter((rule) => rule.selector.includes(TAB));
+  it("styles the tab only with stock tab colours", () => {
     assert.ok(tabRules.length > 0);
-    for (const rule of tabRules) {
-      assert.deepEqual(values("color", rule.body), [], rule.selector);
+    for (const background of all(BACKGROUND, tabRules)) {
+      assert.ok(STOCK_TAB.backgrounds.includes(background), background);
+    }
+    for (const colour of all("color", tabRules)) {
+      assert.ok(STOCK_TAB.colours.includes(colour.toLowerCase()), colour);
     }
   });
 
-  it("sets only solid hex text colours", () => {
+  it("draws only solid hex backgrounds in the panel", () => {
+    assert.ok(backgrounds.length > 0);
+    for (const background of backgrounds) {
+      assert.match(background, SOLID);
+    }
+  });
+
+  it("sets only solid hex text colours in the panel", () => {
     assert.ok(colours.length > 0);
     for (const colour of colours) {
       assert.match(colour, SOLID);

@@ -14,6 +14,14 @@
   padding-left: 6px;
 }
 
+/* A held Space makes the button :active with no :hover, which no stock tab
+   gets, so stock's pressed colours (.btn_std_ix:active) would show. Use the
+   colours of .left-tab:hover, which a mouse-held stock tab shows. */
+#left-panel-tabs .mod-changelogs-tab:active {
+  background: rgba(0, 179, 255, 0.08);
+  color: #61e6ff;
+}
+
 #mod-changelogs {
   display: flex;
   flex: 1 1 auto;

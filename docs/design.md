@@ -40,9 +40,13 @@ stock panel goes transparent (`panel-empty`), as it does for the stock tabs.
   `mod-changelogs` names, so no rule ties with a stock selector. The tab is a `<button>`
   (see Accessibility), so `global.css` gives it the stock button background. A
   `.mod-changelogs-tab` rule clears it to `transparent` and turns off the native button
-  look: that outranks `button` but not the stock `:hover` and `:active` backgrounds. On
-  both backends its computed style matches the NEWS tab at rest, on hover, held, and
-  selected, apart from the side padding and `min-width` above and the last tab's border.
+  look: that outranks `button` but not the stock `:hover` and `:active` backgrounds. A
+  held Space makes the button `:active` without `:hover`, which no stock tab gets, so
+  stock's pressed colours (`.btn_std_ix:active`, white on `#00B3FF`) would show; an
+  `:active` rule gives it the `.left-tab:hover` colours that a mouse-held stock tab
+  shows. On both backends its computed style matches the NEWS tab at rest, on hover,
+  held by the mouse or by Space, and selected, apart from the side padding and
+  `min-width` above and the last tab's border.
 - **Text.** Every string goes through `loc("!LOC:…")` in `changelogs.js`, and the markup
   binds it with `text:`. Stock translates `<loc>` elements once, in `boot_suffix.js`,
   before scene mods load, so a `<loc>` in the inserted markup would never be translated.
@@ -53,8 +57,8 @@ stock panel goes transparent (`panel-empty`), as it does for the stock tabs.
   its contrast does not depend on the menu art behind the panel. `test/contrast.test.js`
   reads `changelogs.css`, fails on any background or text colour that is not solid hex,
   and fails below 7:1 for any text colour against any background. The tab is the one
-  exception: it keeps the stock tab colours, so its rule may set only a `transparent`
-  background and no text colour, and the test checks that. Current values:
+  exception: it keeps the stock tab look, so its rules may use only `transparent` and
+  the colours of the stock `.left-tab:hover`, and the test checks that. Current values:
 
   | Use       | Colour    | Ratio on `#031820` |
   | --------- | --------- | ------------------ |
