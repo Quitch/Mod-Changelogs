@@ -31,29 +31,43 @@
     return mods().length === 0 ? text.empty : "";
   });
 
-  // A second load runs only when Community Mods' list arrives late, and it
-  // replaces the first even if the first finishes after it.
-  var loads = 0;
+  // One read at a time: a change to the list during a read gets one more read
+  // after it.
+  var reading = false;
+  var again = false;
   var load = function () {
-    var mine;
-    loads += 1;
-    mine = loads;
-    modChangelogsLoad(load).then(function (list) {
-      if (mine === loads) {
-        mods(list);
-        read(true);
+    if (reading) {
+      again = true;
+      return;
+    }
+    reading = true;
+    modChangelogsLoad().then(function (list) {
+      reading = false;
+      mods(list);
+      read(true);
+      if (again) {
+        again = false;
+        load();
       }
     });
   };
 
   // Reads every changelog the first time the panel opens, not on every visit
-  // to the main menu.
+  // to the main menu, then again when Community Mods' list changes. That list
+  // can arrive after Community Mods' 15 s timeout, or be copied in later from
+  // localStorage; a normal start writes it before the menu shows.
   var opened = showing.subscribe(function (value) {
+    var manager = window.CommunityModsManager;
     if (!value) {
       return;
     }
     opened.dispose();
     load();
+    if (manager && ko.isObservable(manager.installedMods)) {
+      manager.installedMods.subscribe(function () {
+        load();
+      });
+    }
   });
 
   model.modChangelogs = {

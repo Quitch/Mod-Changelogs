@@ -5,22 +5,9 @@ var modChangelogsLoad = (function () {
     return $.Deferred().resolve(value).promise();
   }
 
-  // True while Community Mods' list has neither loaded nor failed.
-  function loading(mods) {
-    var ready = mods.installedMods.ready;
-    return (
-      Boolean(ready) &&
-      typeof ready.state === "function" &&
-      ready.state() === "pending" &&
-      typeof mods.ready === "function"
-    );
-  }
-
   // Community Mods loads its list from IndexedDB after the page starts.
-  // installedModsLoaded resolves once it has, or with false after 15 s; then
-  // Community Mods goes on with the mods it knows, and so does this. `late`
-  // runs if the list loads, or fails, after that.
-  function records(late) {
+  // installedModsLoaded resolves once it has, or after 15 s; it never rejects.
+  function records() {
     var mods = window.CommunityModsManager;
     if (!mods || typeof mods.installedModsLoaded !== "function") {
       console.log(
@@ -28,16 +15,7 @@ var modChangelogsLoad = (function () {
       );
       return resolved([]);
     }
-    return mods.installedModsLoaded().then(function (loaded) {
-      if (!loaded && typeof late === "function" && loading(mods)) {
-        // A list still kept in localStorage is copied in after the load, and
-        // Community Mods' ready() settles after that copy.
-        mods.installedMods.ready.always(function () {
-          mods.ready().always(function () {
-            late();
-          });
-        });
-      }
+    return mods.installedModsLoaded().then(function () {
       return mods.installedMods();
     });
   }
@@ -140,10 +118,9 @@ var modChangelogsLoad = (function () {
   }
 
   // Resolves with the enabled mods whose changelog has at least one entry,
-  // newest first. Never rejects. `late`, if given, runs once if Community Mods'
-  // list was not loaded in time and settles later: read again then.
-  return function (late) {
-    return records(late).then(function (list) {
+  // newest first. Never rejects.
+  return function () {
+    return records().then(function (list) {
       var inTurn = queue();
       var mods = core.sources(list);
       var reads = mods.map(function (mod) {

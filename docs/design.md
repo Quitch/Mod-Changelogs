@@ -105,7 +105,10 @@ decisions that need no engine, so Node tests them.
   Mods loads that list from IndexedDB after the page starts, so the read waits for
   `installedModsLoaded()`, which resolves when the list is loaded or after 15 s and never
   rejects. After the 15 s, Community Mods goes on with the mods it knows, and so does the
-  panel; if the list loads or fails later, the panel reads again and shows that result.
+  panel. From its first open, the panel also reads again whenever that list is written,
+  so a list that loads late, or that Community Mods copies in from localStorage, still
+  shows. A change during a read gets one more read after it. In a normal start nothing
+  writes the list after the menu shows: none in 90 s on a profile with 37 enabled mods.
   Without Community Mods the panel shows the empty note and logs one line. The records
   are saved data, so any field may be missing or of another type: a record with no
   identifier or no usable path is left out, and an identifier listed twice gets one
