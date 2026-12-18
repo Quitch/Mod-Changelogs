@@ -1,25 +1,9 @@
-/* The tab is a button, for its keyboard handling. This clears the native look
-   and the background global.css gives every button, so the stock tab strip
-   shows, as it does behind the stock tabs. Stock :hover and :active still win. */
-.mod-changelogs-tab {
-  -webkit-appearance: none;
-  background: transparent;
-}
-
 /* The longest tab label. Chrome 40 shrinks a flex item below its text, and the
    stock tabs have no side padding. */
 #left-panel-tabs .mod-changelogs-tab {
   min-width: -webkit-min-content;
   padding-right: 6px;
   padding-left: 6px;
-}
-
-/* A held Space makes the button :active with no :hover, which no stock tab
-   gets, so stock's pressed colours (.btn_std_ix:active) would show. Use the
-   colours of .left-tab:hover, which a mouse-held stock tab shows. */
-#left-panel-tabs .mod-changelogs-tab:active {
-  background: rgba(0, 179, 255, 0.08);
-  color: #61e6ff;
 }
 
 #mod-changelogs {

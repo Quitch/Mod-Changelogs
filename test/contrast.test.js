@@ -60,10 +60,9 @@ const rules = [
 const BACKGROUND = "background(?:-color)?";
 const SOLID = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
-// The values stock's .left-tab:hover uses (start.css), plus transparent, which
-// clears the background global.css gives every button.
+// The values stock's .left-tab:hover uses (start.css).
 const STOCK_TAB = {
-  backgrounds: ["transparent", "rgba(0, 179, 255, 0.08)"],
+  backgrounds: ["rgba(0, 179, 255, 0.08)"],
   colours: ["#61e6ff"],
 };
 
