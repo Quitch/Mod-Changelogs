@@ -174,6 +174,21 @@
     }
   });
 
+  // Exiles and other mods that add a tab here keep one tab open through a
+  // shared jQuery event: each announces its own opening and closes when
+  // another announces. The stock tabs do not take part.
+  var menu = "mod-changelogs";
+  showing.subscribe(function (value) {
+    if (value) {
+      $(document).trigger("extMenuOpen", [menu]);
+    }
+  });
+  $(document).on("extMenuOpen.modChangelogs", function (event, id) {
+    if (id !== menu && showing()) {
+      model.communityTabGroup(null);
+    }
+  });
+
   model.modChangelogs = {
     showing: showing,
     toggle: toggle,

@@ -44,6 +44,13 @@ stock panel goes transparent (`panel-empty`), as it does for the stock tabs.
   `<div>`, on both backends its computed style matches the NEWS tab at rest, on a real hover,
   selected, and selected on hover, with no theme, with Legion's, with Bugs', and with
   both, apart from the side padding and `min-width` above and the last tab's border.
+- **Other mods' tabs.** Exiles adds an EXILES tab that opens on every load of `start`
+  and hides the stock panels by id, not this one. It and other mods that add a tab here
+  keep one open through a jQuery event on `document`, `extMenuOpen`, with the opening
+  tab's name: each tab triggers it when it opens, and closes when another's name
+  arrives. This tab joins in as `mod-changelogs`: it triggers the event when the panel
+  opens, and sets the group to `null` when another tab's event arrives while it is open.
+  Without this, EXILES picked while CHANGELOGS was open showed both panels at once.
 - **Text.** Every string goes through `loc("!LOC:…")` in `changelogs.js`, and the markup
   binds it with `text:`. Stock translates `<loc>` elements once, in `boot_suffix.js`,
   before scene mods load, so a `<loc>` in the inserted markup would never be translated.
@@ -273,3 +280,5 @@ Coherent:
     and on hover.
 18. With Legion's theme, Bugs' theme, both, or neither, the CHANGELOGS tab looks like
     NEWS at rest, on hover, and selected.
+19. With Exiles on, EXILES picked while CHANGELOGS is open closes the panel, and
+    CHANGELOGS picked while EXILES is open closes Exiles' panel.
