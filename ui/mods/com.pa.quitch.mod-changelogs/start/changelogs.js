@@ -17,6 +17,59 @@
     model.communityTabGroup(showing() ? null : group);
   };
 
+  var text = {
+    tab: loc("!LOC:CHANGELOGS"),
+    reading: loc("!LOC:Reading changelogs..."),
+    empty: loc("!LOC:No enabled mod has a changelog."),
+  };
+  var mods = ko.observableArray([]);
+  var read = ko.observable(false);
+  var note = ko.pureComputed(function () {
+    if (!read()) {
+      return text.reading;
+    }
+    return mods().length === 0 ? text.empty : "";
+  });
+
+  // One read at a time: a change to the list during a read gets one more read
+  // after it.
+  var reading = false;
+  var again = false;
+  var load = function () {
+    if (reading) {
+      again = true;
+      return;
+    }
+    reading = true;
+    modChangelogsLoad().then(function (list) {
+      reading = false;
+      mods(list);
+      read(true);
+      if (again) {
+        again = false;
+        load();
+      }
+    });
+  };
+
+  // Reads every changelog the first time the panel opens, not on every visit
+  // to the main menu, then again when Community Mods' list changes. That list
+  // can arrive after Community Mods' 15 s timeout, or be copied in later from
+  // localStorage; a normal start writes it before the menu shows.
+  var opened = showing.subscribe(function (value) {
+    var manager = window.CommunityModsManager;
+    if (!value) {
+      return;
+    }
+    opened.dispose();
+    load();
+    if (manager && ko.isObservable(manager.installedMods)) {
+      manager.installedMods.subscribe(function () {
+        load();
+      });
+    }
+  });
+
   model.modChangelogs = {
     showing: showing,
     toggle: toggle,
@@ -26,10 +79,9 @@
       var native = event.originalEvent || event;
       return !(event.keyCode === 13 && native.repeat);
     },
-    text: {
-      tab: loc("!LOC:CHANGELOGS"),
-      empty: loc("!LOC:No enabled mod has a changelog."),
-    },
+    text: text,
+    mods: mods,
+    note: note,
   };
 
   // Scene mods load before ko.applyBindings, so stock binds this markup.

@@ -10,6 +10,16 @@
 >
   <div
     class="mod-changelogs-note"
-    data-bind="text: modChangelogs.text.empty"
+    role="status"
+    data-bind="text: modChangelogs.note"
   ></div>
+  <ul class="mod-changelogs-mods" data-bind="foreach: modChangelogs.mods">
+    <li class="mod-changelogs-mod">
+      <div class="mod-changelogs-name" data-bind="text: name"></div>
+      <div class="mod-changelogs-meta">
+        <span class="mod-changelogs-version" data-bind="text: version"></span>
+        <span class="mod-changelogs-date" data-bind="text: date"></span>
+      </div>
+    </li>
+  </ul>
 </div>
