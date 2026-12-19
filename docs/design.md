@@ -54,6 +54,7 @@ stock panel goes transparent (`panel-empty`), as it does for the stock tabs.
 - **Text.** Every string goes through `loc("!LOC:…")` in `changelogs.js`, and the markup
   binds it with `text:`. Stock translates `<loc>` elements once, in `boot_suffix.js`,
   before scene mods load, so a `<loc>` in the inserted markup would never be translated.
+  Mod Translations supplies the other languages; see "Translations".
 
 ## The parser
 
@@ -212,6 +213,33 @@ binds them.
 - **Look.** An outlined `NEW` beside the mod's name and beside an entry's label, in the
   name colour, so the contrast test covers it.
 
+## Translations
+
+- **Registration.** `global_mod_list/translations.js` registers the mod with Mod
+  Translations, which reads `translations/<language>.json` for the player's language
+  and adds its entries to the game's table, so `loc()` returns them. Mod Translations
+  takes registrations from `global_mod_list`, which runs on every page before the
+  scene's own scripts. The id is the folder name, `com.pa.quitch.mod-changelogs`, not
+  the working copy's `-dev` identifier, because the files are found by their `coui://`
+  path. `modinfo.json` lists Mod Translations under `dependencies`, so Community Mods
+  installs it. Without it, the shim does nothing and the text stays in English.
+- **Languages.** German, Spanish, French, Italian, Japanese, Korean, Dutch, Polish,
+  Russian, and Simplified and Traditional Chinese, as GWO and GW Server Mods ship. The
+  `languages` list names exactly these files, so Mod Translations requests no other: on
+  CEF, each missing file would log an error on every page. "Mod" and "enabled" take GW
+  Server Mods' wording, which follows the game's.
+- **The tab.** The game leaves NEWS and RANKINGS in English in every language. The
+  CHANGELOGS label is translated all the same, so that a player can tell what the tab
+  holds. No translation may be wider than CHANGELOGS, which already fills its share of a
+  four-tab row: on Coherent, the stock tabs then shrink below their text. Measured with
+  EXILES as the fourth tab, ÄNDERUNGEN pushed RANKINGS 1px past its tab and CHANGEMENTS
+  5px, so German says UPDATES and French HISTORIQUE. CEF keeps every tab as wide as its
+  text, so it shows no such fault.
+- **The catalogue.** `en-US.json` holds every key, with a note for translators. The
+  loader never reads it. `test/translations.test.js` checks that it holds exactly the
+  `!LOC:` keys in the shipped scripts, that each language file translates every one of
+  them and nothing else, and that the shim registers exactly the files shipped.
+
 ## Accessibility (WCAG 2.2 AAA)
 
 - **1.4.6 contrast:** every element that carries text draws its own solid background, so
@@ -314,3 +342,8 @@ Coherent:
     mod's stored version set to an older entry's, only that card shows NEW, with NEW on
     the entries above that version. Opening the card clears the card's NEW and keeps the
     entries'; the next visit shows none. A garbage stored value acts as a first run.
+21. With the UI language set to each shipped language, the tab, the notes, "Older
+    versions", "Changes", and NEW show that language's text, and the tab labels still
+    fit. `ModTranslations.registered()` shows the mod with every key added and none
+    replaced. With a language not shipped, such as Swedish, the text stays in English,
+    and the log has no line about a missing file of this mod.

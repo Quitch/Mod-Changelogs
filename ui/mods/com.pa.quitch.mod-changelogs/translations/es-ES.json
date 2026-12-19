@@ -1,0 +1,10 @@
+{
+  "CHANGELOGS": { "message": "CAMBIOS" },
+  "Changes": { "message": "Cambios" },
+  "NEW": { "message": "NUEVO" },
+  "No enabled mod has a changelog.": {
+    "message": "Ninguna modificación activada tiene un registro de cambios."
+  },
+  "Older versions": { "message": "Versiones anteriores" },
+  "Reading changelogs...": { "message": "Leyendo los registros de cambios..." }
+}

@@ -11,6 +11,7 @@ appear.
 
 - Planetary Annihilation: TITANS or Classic
 - Community Mods
+- Mod Translations, installed with this mod by Community Mods
 
 ## Licence
 
