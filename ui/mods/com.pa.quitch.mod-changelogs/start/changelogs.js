@@ -57,9 +57,25 @@
     empty: loc("!LOC:No enabled mod has a changelog."),
     older: loc("!LOC:Older versions"),
     changes: loc("!LOC:Changes"),
+    badge: loc("!LOC:NEW"),
   };
   var view = modChangelogsView;
+  var seen = modChangelogsSeen;
   var mods = ko.observableArray([]);
+
+  // The version of each mod the player has seen, as stored, and as it was
+  // when this visit to the menu first read the changelogs. Entry badges come
+  // from the second, so opening a card does not clear them.
+  var storageKey = "com.pa.quitch.mod-changelogs.seen";
+  var stored = null;
+  var before = null;
+  var save = function () {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(stored));
+    } catch (e) {
+      console.error("Mod Changelogs: could not store the versions seen: " + e);
+    }
+  };
 
   // Which cards, entries, and older versions are open, kept apart from the
   // list so a re-read leaves them as they were. A heading has no line break,
@@ -72,10 +88,11 @@
     return state[key];
   };
 
-  var entryRow = function (identifier, key, entry) {
+  var entryRow = function (identifier, key, entry, fresh) {
     var open = remembered("entry\n" + identifier + "\n" + key);
     return {
       label: view.label(entry, text.changes),
+      fresh: fresh,
       date: entry.date || "",
       body: entry.body,
       open: open,
@@ -89,17 +106,30 @@
     var open = remembered("mod\n" + mod.identifier);
     var all = remembered("all\n" + mod.identifier);
     var keys = view.keys(mod.entries);
+    var fresh = seen.fresh(before, mod);
+    var badge = ko.observable(false);
+    // An open card is seen, so its badge goes.
+    var look = function () {
+      if (open.peek() && seen.changed(stored, mod)) {
+        seen.see(stored, mod);
+        save();
+      }
+      badge(seen.changed(stored, mod));
+    };
+    look();
     return {
       name: mod.name,
       version: mod.version,
       date: mod.date,
       open: open,
+      badge: badge,
       toggle: function () {
         open(!open());
+        look();
       },
       rows: ko.pureComputed(function () {
         return view.visible(mod.entries, all()).map(function (entry, i) {
-          return entryRow(mod.identifier, keys[i], entry);
+          return entryRow(mod.identifier, keys[i], entry, i < fresh);
         });
       }),
       older: ko.pureComputed(function () {
@@ -156,6 +186,13 @@
     reading = true;
     modChangelogsLoad().then(function (list) {
       reading = false;
+      if (!stored) {
+        stored = seen.parse(localStorage.getItem(storageKey));
+        before = seen.copy(stored);
+      }
+      if (seen.remember(stored, list) > 0) {
+        save();
+      }
       mods(list);
       read(true);
       if (again) {

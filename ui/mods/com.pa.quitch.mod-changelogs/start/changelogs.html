@@ -21,7 +21,13 @@
         class="mod-changelogs-toggle mod-changelogs-mod-toggle"
         data-bind="click: toggle, event: { keydown: $root.modChangelogs.keydown }, click_sound: 'default', rollover_sound: 'default', attr: { 'aria-expanded': open() ? 'true' : 'false' }"
       >
-        <span class="mod-changelogs-name" data-bind="text: name"></span>
+        <span class="mod-changelogs-name"
+          ><span data-bind="text: name"></span><!-- ko if: badge --><span
+            class="mod-changelogs-new"
+            data-bind="text: $root.modChangelogs.text.badge"
+          ></span
+          ><!-- /ko --></span
+        >
         <span class="mod-changelogs-meta">
           <span class="mod-changelogs-version" data-bind="text: version"></span>
           <span class="mod-changelogs-date" data-bind="text: date"></span>
@@ -37,7 +43,13 @@
             data-bind="click: toggle, event: { keydown: $root.modChangelogs.keydown }, click_sound: 'default', rollover_sound: 'default', attr: { 'aria-expanded': open() ? 'true' : 'false' }"
           >
             <span class="mod-changelogs-row">
-              <span class="mod-changelogs-label" data-bind="text: label"></span>
+              <span class="mod-changelogs-label"
+                ><span data-bind="text: label"></span><!-- ko if: fresh --><span
+                  class="mod-changelogs-new"
+                  data-bind="text: $root.modChangelogs.text.badge"
+                ></span
+                ><!-- /ko --></span
+              >
               <span class="mod-changelogs-date" data-bind="text: date"></span>
               <span class="mod-changelogs-chevron" aria-hidden="true"></span>
             </span>
