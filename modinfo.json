@@ -1,14 +1,14 @@
 {
   "context": "client",
-  "identifier": "com.pa.quitch.mod-changelogs-dev",
-  "display_name": "Mod Changelogs DEV",
+  "identifier": "com.pa.quitch.mod-changelogs",
+  "display_name": "Mod Changelogs",
   "description": "Adds a CHANGELOGS tab to the main menu that shows what changed in each enabled mod.",
   "author": "Quitch",
   "version": "1.0.0",
   "build": "124755",
   "date": "2026-12-19",
   "signature": " ",
-  "icon": "https://raw.githubusercontent.com/Quitch/Mod-Changelogs/develop/images/icon.png",
+  "icon": "https://raw.githubusercontent.com/Quitch/Mod-Changelogs/main/images/icon.png",
   "category": ["ui", "classic", "titans"],
   "priority": 100,
   "scenes": {
