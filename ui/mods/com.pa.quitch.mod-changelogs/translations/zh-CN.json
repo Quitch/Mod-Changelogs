@@ -1,0 +1,10 @@
+{
+  "CHANGELOGS": { "message": "更新日志" },
+  "Changes": { "message": "更改" },
+  "NEW": { "message": "新" },
+  "No enabled mod has a changelog.": {
+    "message": "没有已启用的模组带有更新日志。"
+  },
+  "Older versions": { "message": "更早的版本" },
+  "Reading changelogs...": { "message": "正在读取更新日志……" }
+}

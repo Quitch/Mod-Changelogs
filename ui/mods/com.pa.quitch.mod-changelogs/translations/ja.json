@@ -1,0 +1,10 @@
+{
+  "CHANGELOGS": { "message": "更新履歴" },
+  "Changes": { "message": "変更点" },
+  "NEW": { "message": "新着" },
+  "No enabled mod has a changelog.": {
+    "message": "更新履歴のある有効な Mod はありません。"
+  },
+  "Older versions": { "message": "以前のバージョン" },
+  "Reading changelogs...": { "message": "更新履歴を読み込み中…" }
+}

@@ -1,0 +1,26 @@
+{
+  "CHANGELOGS": {
+    "message": "CHANGELOGS",
+    "description": "start/changelogs.js: the main menu tab that shows each enabled mod's changelog, beside the NEWS and RANKINGS tabs, which the game does not translate. In capitals like those tabs, where the script has capitals. The tabs share one row, and another mod may add a fourth: keep the label no wider than CHANGELOGS, or the older UI squeezes RANKINGS below its text."
+  },
+  "Changes": {
+    "message": "Changes",
+    "description": "start/changelogs.js: the heading of a changelog entry that has no version number or title. A noun: the changes the entry lists."
+  },
+  "NEW": {
+    "message": "NEW",
+    "description": "start/changelogs.js: a small badge after a mod's name, and after a changelog entry's heading, for what changed since the player last opened that mod's changelog. In capitals where the script has capitals. Keep it short."
+  },
+  "No enabled mod has a changelog.": {
+    "message": "No enabled mod has a changelog.",
+    "description": "start/changelogs.js: shown in the changelogs panel when no enabled mod ships a changelog. Mod and enabled take the game's own wording."
+  },
+  "Older versions": {
+    "message": "Older versions",
+    "description": "start/changelogs.js: a button below a mod's 10 newest changelog entries that shows the rest."
+  },
+  "Reading changelogs...": {
+    "message": "Reading changelogs...",
+    "description": "start/changelogs.js: shown in the changelogs panel while the mods' changelogs are read."
+  }
+}

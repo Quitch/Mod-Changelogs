@@ -12,6 +12,9 @@
   "category": ["ui", "classic", "titans"],
   "priority": 100,
   "scenes": {
+    "global_mod_list": [
+      "coui://ui/mods/com.pa.quitch.mod-changelogs/global_mod_list/translations.js"
+    ],
     "start": [
       "coui://ui/mods/com.pa.quitch.mod-changelogs/start/changelog_core.js",
       "coui://ui/mods/com.pa.quitch.mod-changelogs/start/view_core.js",
@@ -22,5 +25,6 @@
       "coui://ui/mods/com.pa.quitch.mod-changelogs/start/changelogs.css"
     ]
   },
+  "dependencies": ["com.pa.quitch.modtranslations"],
   "github": "https://github.com/Quitch/Mod-Changelogs"
 }

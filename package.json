@@ -13,7 +13,7 @@
     "verify": "npm run lint:js && npm run lint:css && npm run lint:md && npm run format:check && npm run validate:json && npm run test:coverage",
     "test": "node --test",
     "pretest:coverage": "node -e \"require('fs').mkdirSync('coverage', { recursive: true })\"",
-    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"ui/**/*_core.js\" --test-coverage-lines=80 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info"
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"ui/**/*_core.js\" --test-coverage-include=\"ui/**/global_mod_list/*.js\" --test-coverage-lines=80 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
