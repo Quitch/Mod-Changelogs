@@ -152,13 +152,14 @@ export default defineConfig([
     },
   },
   {
-    // Defined by view_core.js and sources.js, which modinfo.json loads first,
-    // and by the engine.
+    // Defined by the core files and sources.js, which modinfo.json loads
+    // first, and by the engine.
     files: ["ui/**/start/changelogs.js"],
     languageOptions: {
       globals: {
         engine: "readonly",
         modChangelogsLoad: "readonly",
+        modChangelogsSeen: "readonly",
         modChangelogsView: "readonly",
       },
     },

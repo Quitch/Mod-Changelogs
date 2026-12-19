@@ -110,6 +110,20 @@
   color: #a6c8d0;
 }
 
+/* A mod changed since the player last opened its card, and the entries above
+   the version they saw. */
+.mod-changelogs-new {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 4px;
+  border: 1px solid #61e6ff;
+  color: #61e6ff;
+  font-size: 11px;
+  font-weight: bold;
+  line-height: 1.4;
+  letter-spacing: 1px;
+}
+
 .mod-changelogs-version,
 .mod-changelogs-label {
   flex: 1 1 auto;

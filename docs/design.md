@@ -183,6 +183,35 @@ binds them.
   theme. Chrome 40 does not lay out a `<button>` as a flex box, so a `<span>` inside
   each header does.
 
+## The NEW badge
+
+`seen_core.js` decides what is new; `changelogs.js` stores it and shows it.
+
+- **What is stored.** `localStorage` key `com.pa.quitch.mod-changelogs.seen` holds, for
+  each mod identifier, the version the player last saw. The stored text is saved data,
+  so anything but an object of strings counts as an empty map, and an identifier such as
+  `__proto__` is an ordinary key. A failed write is logged and the badges come back on
+  the next visit.
+- **Unknown mods.** A mod the map does not know is stored at its current version with no
+  badge. So the first run, when no map exists, shows no badges, as does a mod installed
+  since, and a list that arrives late or in parts adds no false ones.
+- **The card badge.** A card shows NEW when its mod's version differs from the stored
+  one. Opening the card stores the current version and clears the badge. A card that is
+  already open when the changelogs are read again, after a mod updates during the
+  visit, counts as seen at once.
+- **Entry badges.** The entries above the one whose version is the stored version show
+  NEW too: in file order, which is newest first in every changelog tested. They come
+  from the map as it was at the first read of this visit to the menu, so they stay while
+  the player reads the card, and go on the next visit. When no entry has the stored
+  version, no entry is marked. A leading `v` is ignored on both sides. Tested on the
+  4 fixtures and 15 installed changelogs, GWO's 347 entries among them: with the stored
+  version set to the second, third, or fourth entry's, wherever there is one, exactly
+  the entries above it are marked.
+- **Where.** There is no badge on the tab: the changelogs are read only when the panel
+  first opens, so the tab cannot know.
+- **Look.** An outlined `NEW` beside the mod's name and beside an entry's label, in the
+  name colour, so the contrast test covers it.
+
 ## Accessibility (WCAG 2.2 AAA)
 
 - **1.4.6 contrast:** every element that carries text draws its own solid background, so
@@ -193,12 +222,12 @@ binds them.
   the colours of the stock `.left-tab:hover`, and the test checks that. Current values,
   on the panel background, a hovered or pressed header, and code:
 
-  | Use                         | Colour    | `#031820` | `#062633` | `#0a2f3d` |
-  | --------------------------- | --------- | --------- | --------- | --------- |
-  | Body text and entry label   | `#d2fffd` | 16.85:1   | 14.60:1   | 13.09:1   |
-  | Mod name, headings, chevron | `#61e6ff` | 12.35:1   | 10.71:1   | 9.60:1    |
-  | Version and date            | `#a6c8d0` | 10.21:1   | 8.85:1    | 7.93:1    |
-  | Link, also underlined       | `#9fe9ff` | 13.48:1   | 11.69:1   | 10.47:1   |
+  | Use                          | Colour    | `#031820` | `#062633` | `#0a2f3d` |
+  | ---------------------------- | --------- | --------- | --------- | --------- |
+  | Body text and entry label    | `#d2fffd` | 16.85:1   | 14.60:1   | 13.09:1   |
+  | Name, headings, chevron, NEW | `#61e6ff` | 12.35:1   | 10.71:1   | 9.60:1    |
+  | Version and date             | `#a6c8d0` | 10.21:1   | 8.85:1    | 7.93:1    |
+  | Link, also underlined        | `#9fe9ff` | 13.48:1   | 11.69:1   | 10.47:1   |
 
 - **2.1.1 keyboard / 4.1.2 name, role, value:** the tab is a `<div>` with `role="button"`
   and `tabindex="0"`, so Tab reaches it and a screen reader names it a button. It takes
@@ -281,3 +310,7 @@ Coherent:
     NEWS at rest, on hover, and selected.
 19. With Exiles on, EXILES picked while CHANGELOGS is open closes the panel, and
     CHANGELOGS picked while EXILES is open closes Exiles' panel.
+20. With no stored map, the panel shows no NEW and stores every mod's version. With one
+    mod's stored version set to an older entry's, only that card shows NEW, with NEW on
+    the entries above that version. Opening the card clears the card's NEW and keeps the
+    entries'; the next visit shows none. A garbage stored value acts as a first run.
