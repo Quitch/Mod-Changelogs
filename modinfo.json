@@ -26,5 +26,6 @@
     ]
   },
   "dependencies": ["com.pa.quitch.modtranslations"],
-  "github": "https://github.com/Quitch/Mod-Changelogs"
+  "github": "https://github.com/Quitch/Mod-Changelogs",
+  "forum": "https://github.com/Quitch/Mod-Changelogs/discussions"
 }
