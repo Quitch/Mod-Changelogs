@@ -1,0 +1,75 @@
+<div
+  class="left-tab btn_std_ix mod-changelogs-tab"
+  role="button"
+  tabindex="0"
+  data-bind="click: modChangelogs.toggle, event: { keydown: modChangelogs.tabKeydown, keyup: modChangelogs.tabKeyup, blur: modChangelogs.tabBlur }, click_sound: 'default', rollover_sound: 'default', css: { 'left-tab-active': modChangelogs.showing }, attr: { 'aria-pressed': modChangelogs.showing() ? 'true' : 'false' }, text: modChangelogs.text.tab"
+></div>
+<div
+  id="mod-changelogs"
+  style="display: none"
+  data-bind="visible: modChangelogs.showing"
+>
+  <div
+    class="mod-changelogs-note"
+    role="status"
+    data-bind="text: modChangelogs.note"
+  ></div>
+  <ul class="mod-changelogs-mods" data-bind="foreach: modChangelogs.cards">
+    <li class="mod-changelogs-mod">
+      <button
+        type="button"
+        class="mod-changelogs-toggle mod-changelogs-mod-toggle"
+        data-bind="click: toggle, event: { keydown: $root.modChangelogs.keydown }, click_sound: 'default', rollover_sound: 'default', attr: { 'aria-expanded': open() ? 'true' : 'false' }"
+      >
+        <span class="mod-changelogs-name"
+          ><span data-bind="text: name"></span><!-- ko if: badge --><span
+            class="mod-changelogs-new"
+            data-bind="text: $root.modChangelogs.text.badge"
+          ></span
+          ><!-- /ko --></span
+        >
+        <span class="mod-changelogs-meta">
+          <span class="mod-changelogs-version" data-bind="text: version"></span>
+          <span class="mod-changelogs-date" data-bind="text: date"></span>
+          <span class="mod-changelogs-chevron" aria-hidden="true"></span>
+        </span>
+      </button>
+      <!-- ko if: open -->
+      <ul class="mod-changelogs-entries" data-bind="foreach: rows">
+        <li class="mod-changelogs-entry">
+          <button
+            type="button"
+            class="mod-changelogs-toggle mod-changelogs-entry-toggle"
+            data-bind="click: toggle, event: { keydown: $root.modChangelogs.keydown }, click_sound: 'default', rollover_sound: 'default', attr: { 'aria-expanded': open() ? 'true' : 'false' }"
+          >
+            <span class="mod-changelogs-row">
+              <span class="mod-changelogs-label"
+                ><span data-bind="text: label"></span><!-- ko if: fresh --><span
+                  class="mod-changelogs-new"
+                  data-bind="text: $root.modChangelogs.text.badge"
+                ></span
+                ><!-- /ko --></span
+              >
+              <span class="mod-changelogs-date" data-bind="text: date"></span>
+              <span class="mod-changelogs-chevron" aria-hidden="true"></span>
+            </span>
+          </button>
+          <!-- ko if: open -->
+          <div
+            class="mod-changelogs-body"
+            data-bind="modChangelogsBody: body"
+          ></div>
+          <!-- /ko -->
+        </li>
+      </ul>
+      <!-- ko if: older -->
+      <button
+        type="button"
+        class="mod-changelogs-older"
+        data-bind="click: showOlder, event: { keydown: $root.modChangelogs.keydown }, click_sound: 'default', rollover_sound: 'default', text: $root.modChangelogs.text.older"
+      ></button>
+      <!-- /ko -->
+      <!-- /ko -->
+    </li>
+  </ul>
+</div>

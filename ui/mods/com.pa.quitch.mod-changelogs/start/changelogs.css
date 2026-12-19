@@ -1,0 +1,238 @@
+/* The longest tab label. Chrome 40 shrinks a flex item below its text, and the
+   stock tabs have no side padding. */
+#left-panel-tabs .mod-changelogs-tab {
+  min-width: -webkit-min-content;
+  padding-right: 6px;
+  padding-left: 6px;
+}
+
+#mod-changelogs {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding: 10px;
+}
+
+.mod-changelogs-note {
+  padding: 12px 16px;
+  border: 1px solid #0b4f6c;
+  background: #031820;
+  color: #d2fffd;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Text only while reading or when no mod has a changelog. It stays in the page
+   when empty, so screen readers announce the next status. */
+.mod-changelogs-note:empty {
+  padding: 0;
+  border: 0;
+}
+
+.mod-changelogs-mods {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.mod-changelogs-mod {
+  margin-bottom: 4px;
+  border: 1px solid #0b4f6c;
+  background: #031820;
+}
+
+/* The headers are buttons, and an entry body holds lists, paragraphs, and
+   code, all of which global.css or Bootstrap style. Each rule here is scoped
+   by the panel's id, so it outranks theirs. Legion's and Bugs' menu themes
+   mark these four button properties !important, so they are here too. */
+#mod-changelogs .mod-changelogs-toggle,
+#mod-changelogs .mod-changelogs-older {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 12px 16px;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+  background: #031820 !important;
+  color: #d2fffd !important;
+  font-family: Sansation, sans-serif;
+  font-size: 14px;
+  font-weight: normal;
+  line-height: 1.5;
+  text-align: left;
+  -webkit-appearance: none;
+}
+
+#mod-changelogs .mod-changelogs-entry-toggle,
+#mod-changelogs .mod-changelogs-older {
+  padding: 8px 16px 8px 24px;
+  border-top: 1px solid #0b4f6c !important;
+}
+
+#mod-changelogs .mod-changelogs-older {
+  color: #61e6ff !important;
+  font-weight: bold;
+}
+
+#mod-changelogs .mod-changelogs-toggle:hover,
+#mod-changelogs .mod-changelogs-toggle:active,
+#mod-changelogs .mod-changelogs-older:hover,
+#mod-changelogs .mod-changelogs-older:active {
+  background: #062633 !important;
+}
+
+/* Stock removes every focus outline. Keyboard use adds this class to the
+   panel, and a mouse press removes it. */
+#mod-changelogs.mod-changelogs-keys button:focus,
+#mod-changelogs.mod-changelogs-keys a:focus {
+  outline: 2px solid #61e6ff;
+  outline-offset: -2px;
+}
+
+.mod-changelogs-name {
+  display: block;
+  margin-bottom: 0.4em;
+  color: #61e6ff;
+  font-weight: bold;
+  line-height: 1.3;
+}
+
+/* Chrome 40 does not lay out a button as a flex box, so a span inside does. */
+.mod-changelogs-meta,
+.mod-changelogs-row {
+  display: flex;
+  align-items: baseline;
+  color: #a6c8d0;
+}
+
+/* A mod changed since the player last opened its card, and the entries above
+   the version they saw. */
+.mod-changelogs-new {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 4px;
+  border: 1px solid #61e6ff;
+  color: #61e6ff;
+  font-size: 11px;
+  font-weight: bold;
+  line-height: 1.4;
+  letter-spacing: 1px;
+}
+
+.mod-changelogs-version,
+.mod-changelogs-label {
+  flex: 1 1 auto;
+}
+
+.mod-changelogs-label {
+  color: #d2fffd;
+}
+
+.mod-changelogs-date {
+  margin-left: 12px;
+}
+
+.mod-changelogs-chevron {
+  margin-left: 12px;
+  color: #61e6ff;
+}
+
+.mod-changelogs-chevron::after {
+  content: "\25BC";
+}
+
+[aria-expanded="true"] > .mod-changelogs-chevron::after,
+[aria-expanded="true"] > * > .mod-changelogs-chevron::after {
+  content: "\25B2";
+}
+
+#mod-changelogs .mod-changelogs-entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#mod-changelogs .mod-changelogs-entry {
+  margin: 0;
+}
+
+#mod-changelogs .mod-changelogs-body {
+  padding: 4px 16px 12px 24px;
+  background: #031820;
+  color: #d2fffd;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+#mod-changelogs .mod-changelogs-body p {
+  margin: 0.4em 0;
+}
+
+#mod-changelogs .mod-changelogs-body h4,
+#mod-changelogs .mod-changelogs-body h5,
+#mod-changelogs .mod-changelogs-body h6 {
+  margin: 0.8em 0 0.3em;
+  color: #61e6ff;
+  font-family: Sansation, sans-serif;
+  font-size: 14px;
+  font-weight: bold;
+  line-height: 1.3;
+}
+
+#mod-changelogs .mod-changelogs-body ul,
+#mod-changelogs .mod-changelogs-body ol {
+  margin: 0.2em 0;
+  padding: 0 0 0 1.5em;
+  -webkit-padding-start: 1.5em;
+}
+
+#mod-changelogs .mod-changelogs-body ul {
+  list-style: square outside;
+}
+
+#mod-changelogs .mod-changelogs-body ol {
+  list-style: decimal outside;
+}
+
+#mod-changelogs .mod-changelogs-body li {
+  margin: 0.2em 0;
+}
+
+#mod-changelogs .mod-changelogs-body li > p {
+  margin: 0;
+}
+
+#mod-changelogs .mod-changelogs-body code,
+#mod-changelogs .mod-changelogs-body pre {
+  border: 0;
+  border-radius: 0;
+  background: #0a2f3d;
+  color: #d2fffd;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+#mod-changelogs .mod-changelogs-body code {
+  padding: 0 3px;
+}
+
+#mod-changelogs .mod-changelogs-body pre {
+  margin: 0.4em 0;
+  padding: 8px;
+}
+
+#mod-changelogs .mod-changelogs-body pre code {
+  padding: 0;
+}
+
+#mod-changelogs .mod-changelogs-link,
+#mod-changelogs .mod-changelogs-link:hover {
+  color: #9fe9ff;
+  text-decoration: underline;
+}
