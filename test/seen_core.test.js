@@ -123,6 +123,49 @@ describe("changed", () => {
   });
 });
 
+describe("waiting", () => {
+  it("is true when any known mod is at another version", () => {
+    const map = seen.parse('{"a":"1.0.0","b":"v2.0.0"}');
+    assert.equal(seen.waiting(map, []), false);
+    assert.equal(seen.waiting(map, [mod("a", "1.0.0"), mod("x", "9")]), false);
+    assert.equal(seen.waiting(map, [mod("b", "2.0.0")]), false);
+    assert.equal(seen.waiting(map, [mod("x", "9"), mod("b", "2.1.0")]), true);
+  });
+});
+
+describe("catchUp", () => {
+  it("stores the version of each known mod that changed, and counts them", () => {
+    const map = seen.parse('{"a":"1.0.0","b":"v2.0.0","off":"1"}');
+    const mods = [mod("a", "1.1.0"), mod("b", "2.0.0"), mod("x", "9")];
+    assert.equal(seen.catchUp(map, mods), 1);
+    assert.deepEqual(plain(map), { a: "1.1.0", b: "v2.0.0", off: "1" });
+    assert.equal(seen.waiting(map, mods), false);
+    assert.equal(seen.catchUp(map, mods), 0);
+  });
+});
+
+describe("forget", () => {
+  it("takes out only the enabled mods without a card", () => {
+    const map = seen.parse('{"a":"1","gone":"1","off":"1","__proto__":"1"}');
+    const enabled = [
+      mod("a", "1"),
+      mod("gone", "2"),
+      mod("x", "1"),
+      mod("__proto__", "1"),
+    ];
+    assert.equal(seen.forget(map, enabled, [mod("a", "1")]), 2);
+    assert.equal(JSON.stringify(map), '{"a":"1","off":"1"}');
+    assert.equal(seen.forget(map, enabled, [mod("a", "1")]), 0);
+  });
+
+  it("keeps a carded mod whose identifier is __proto__", () => {
+    const map = seen.parse('{"__proto__":"1"}');
+    const mods = [mod("__proto__", "1")];
+    assert.equal(seen.forget(map, mods, mods), 0);
+    assert.equal(JSON.stringify(map), '{"__proto__":"1"}');
+  });
+});
+
 describe("fresh", () => {
   const versions = ["1.3.0", "1.2.0", "1.1.0", "1.0.0"];
 

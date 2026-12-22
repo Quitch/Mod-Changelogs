@@ -6,6 +6,21 @@
   padding-left: 6px;
 }
 
+/* Out of the flow, so the tab stays as wide as its label. */
+.mod-changelogs-tab-label {
+  position: relative;
+}
+
+.mod-changelogs-tab-dot {
+  position: absolute;
+  top: -8px;
+  right: -5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #61e6ff;
+}
+
 #mod-changelogs {
   display: flex;
   flex: 1 1 auto;

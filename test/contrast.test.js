@@ -4,7 +4,8 @@
 // 7:1 against every background the stylesheet draws. Both must be solid hex, so
 // the ratio does not depend on the menu art behind the panel. The tab keeps the
 // stock tab look instead, so its rules may use only colours the stock tab rules
-// use. See docs/design.md.
+// use. The tab's dot holds no text, so 7:1 does not apply to it: its fill is the
+// stock tab's text colour. See docs/design.md.
 
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
@@ -67,7 +68,9 @@ const STOCK_TAB = {
 };
 
 const isTab = (rule) => rule.selector.includes("mod-changelogs-tab");
-const tabRules = rules.filter(isTab);
+const isDot = (rule) => rule.selector === ".mod-changelogs-tab-dot";
+const dotRules = rules.filter(isDot);
+const tabRules = rules.filter((rule) => isTab(rule) && !isDot(rule));
 const panelRules = rules.filter((rule) => !isTab(rule));
 const all = (property, list) =>
   list.flatMap((rule) => values(property, rule.body));
@@ -84,6 +87,11 @@ describe("stylesheet contrast", () => {
     for (const colour of all("color", tabRules)) {
       assert.ok(STOCK_TAB.colours.includes(colour.toLowerCase()), colour);
     }
+  });
+
+  it("fills the tab's dot with the stock tab text colour", () => {
+    assert.deepEqual(all(BACKGROUND, dotRules), STOCK_TAB.colours);
+    assert.deepEqual(all("color", dotRules), []);
   });
 
   it("draws only solid hex backgrounds in the panel", () => {
