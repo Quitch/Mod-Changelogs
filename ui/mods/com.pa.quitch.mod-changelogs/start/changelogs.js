@@ -90,10 +90,16 @@
       ? modChangelogsSources.sources(manager.installedMods())
       : [];
   });
+  // Until setup() picks News, the group is the one stored on the last visit, so
+  // only a change to this tab opens the panel.
+  var panelOpen = ko.observable(false);
+  showing.subscribe(function (value) {
+    panelOpen(value);
+  });
   var dot = ko.observable(false);
   var mark = function () {
     var list = enabled();
-    if (showing() && seen.catchUp(listed, list) > 0) {
+    if (panelOpen() && seen.catchUp(listed, list) > 0) {
       save(listedKey, listed);
     }
     dot(seen.waiting(listed, list));

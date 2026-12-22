@@ -229,7 +229,10 @@ panel. The NEW badges then say which.
   It is worked out as the menu loads and again each time that list is written.
 - **When it clears.** When the panel opens, before the changelogs are read: every enabled
   mod in the map is stored at its current version. The cards keep their NEW until each is
-  opened. A mod that updates while the panel is open shows no dot.
+  opened. A mod that updates while the panel is open shows no dot. Scene mods load before
+  `model.setup()` picks News, so a menu left on CHANGELOGS loads with that group still
+  set. Only a change to the tab counts as opening it: otherwise an update made in
+  Community Mods, from a menu left on CHANGELOGS, could lose its dot.
 - **Which mods.** Each read adds the mods that have a card and are not in the map, and
   takes out the enabled ones that have none, so a mod that stops shipping a changelog
   does not show a dot for each update. A disabled mod stays, so an update to it shows when
@@ -382,5 +385,7 @@ Coherent:
     changelog is read. Opening the panel clears it at once and leaves the card's NEW, and
     it stays off after a reload. With only the seen map stored, a version that differs
     there shows the dot. A garbage listed map shows none. A change to a mod's version in
-    Community Mods' list shows it while the panel is closed and not while it is open. The
-    tab is as wide with the dot as without it.
+    Community Mods' list shows it while the panel is closed and not while it is open. A
+    menu left on CHANGELOGS still shows the dot for a mod updated since, also when
+    Community Mods' list is ready before the scene mods load. The tab is as wide with the
+    dot as without it.
