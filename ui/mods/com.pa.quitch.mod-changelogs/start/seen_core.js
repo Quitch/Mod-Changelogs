@@ -66,6 +66,41 @@ var modChangelogsSeen = (function () {
     );
   }
 
+  function waiting(map, mods) {
+    return mods.some(function (mod) {
+      return changed(map, mod);
+    });
+  }
+
+  // Stores the current version of each mod the map knows at another one.
+  // Returns how many there were.
+  function catchUp(map, mods) {
+    var late = mods.filter(function (mod) {
+      return changed(map, mod);
+    });
+    late.forEach(function (mod) {
+      see(map, mod);
+    });
+    return late.length;
+  }
+
+  // Takes out each enabled mod that has no card, so a mod that no longer ships
+  // a changelog is never waiting. Returns how many were taken out.
+  function forget(map, enabled, cards) {
+    var carded = Object.create(null);
+    var gone;
+    cards.forEach(function (mod) {
+      carded[mod.identifier] = true;
+    });
+    gone = enabled.filter(function (mod) {
+      return has.call(map, mod.identifier) && !carded[mod.identifier];
+    });
+    gone.forEach(function (mod) {
+      delete map[mod.identifier];
+    });
+    return gone.length;
+  }
+
   // How many entries, from the top, are newer than the version the map holds
   // for the mod: those above the entry for that version. None when the mod has
   // not changed or no entry has that version.
@@ -90,6 +125,9 @@ var modChangelogsSeen = (function () {
     remember: remember,
     see: see,
     changed: changed,
+    waiting: waiting,
+    catchUp: catchUp,
+    forget: forget,
     fresh: fresh,
   };
 })();

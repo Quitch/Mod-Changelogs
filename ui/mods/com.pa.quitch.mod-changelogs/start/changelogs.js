@@ -69,13 +69,36 @@
   var storageKey = "com.pa.quitch.mod-changelogs.seen";
   var stored = null;
   var before = null;
-  var save = function () {
+  var save = function (key, map) {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(stored));
+      localStorage.setItem(key, JSON.stringify(map));
     } catch (e) {
       console.error("Mod Changelogs: could not store the versions seen: " + e);
     }
   };
+
+  // The version of each mod with a changelog when the panel last listed it. An
+  // enabled mod at another version puts the dot on the tab, so the dot needs
+  // no changelog read. Version 1.0.0 stored only the versions seen.
+  var listedKey = "com.pa.quitch.mod-changelogs.listed";
+  var listed = seen.parse(
+    localStorage.getItem(listedKey) || localStorage.getItem(storageKey)
+  );
+  var enabled = ko.pureComputed(function () {
+    var manager = window.CommunityModsManager;
+    return manager && ko.isObservable(manager.installedMods)
+      ? modChangelogsSources.sources(manager.installedMods())
+      : [];
+  });
+  var dot = ko.observable(false);
+  var mark = function () {
+    var list = enabled();
+    if (showing() && seen.catchUp(listed, list) > 0) {
+      save(listedKey, listed);
+    }
+    dot(seen.waiting(listed, list));
+  };
+  ko.computed(mark);
 
   // Which cards, entries, and older versions are open, kept apart from the
   // list so a re-read leaves them as they were. A heading has no line break,
@@ -112,7 +135,7 @@
     var look = function () {
       if (open.peek() && seen.changed(stored, mod)) {
         seen.see(stored, mod);
-        save();
+        save(storageKey, stored);
       }
       badge(seen.changed(stored, mod));
     };
@@ -185,13 +208,23 @@
     }
     reading = true;
     modChangelogsLoad().then(function (list) {
+      var updates;
       reading = false;
       if (!stored) {
         stored = seen.parse(localStorage.getItem(storageKey));
         before = seen.copy(stored);
       }
       if (seen.remember(stored, list) > 0) {
-        save();
+        save(storageKey, stored);
+      }
+      updates = seen.remember(listed, list);
+      // When the mods changed during the read, the next read decides.
+      if (!again) {
+        updates += seen.forget(listed, enabled(), list);
+      }
+      if (updates > 0) {
+        save(listedKey, listed);
+        mark();
       }
       mods(list);
       read(true);
@@ -237,6 +270,7 @@
 
   model.modChangelogs = {
     showing: showing,
+    dot: dot,
     toggle: toggle,
     tabKeydown: tabKeydown,
     tabKeyup: tabKeyup,

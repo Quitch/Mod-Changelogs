@@ -9,7 +9,7 @@
   },
   "NEW": {
     "message": "NEW",
-    "description": "start/changelogs.js: a small badge after a mod's name, and after a changelog entry's heading, for what changed since the player last opened that mod's changelog. In capitals where the script has capitals. Keep it short."
+    "description": "start/changelogs.js: a small badge after a mod's name, and after a changelog entry's heading, for what changed since the player last opened that mod's changelog. Also what a screen reader says after CHANGELOGS when the tab has its dot: some mod changed since the player last opened the tab. In capitals where the script has capitals. Keep it short."
   },
   "No enabled mod has a changelog.": {
     "message": "No enabled mod has a changelog.",

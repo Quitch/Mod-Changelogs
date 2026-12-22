@@ -104,8 +104,9 @@ same with `\n`, `\r\n`, or `\r` line ends, and with or without a byte order mark
 ## Reading the changelogs
 
 `sources.js` reads the changelogs the first time the panel opens, not on every visit to
-the main menu, so a player who never opens it pays nothing. `sources_core.js` holds the
-decisions that need no engine, so Node tests them.
+the main menu, so a player who never opens it reads no file. The tab's dot needs only
+Community Mods' list (see The tab's dot). `sources_core.js` holds the decisions that need
+no engine, so Node tests them.
 
 - **Which mods.** The records in Community Mods' list
   (`CommunityModsManager.installedMods()`) that are enabled, client and server. Community
@@ -208,10 +209,35 @@ binds them.
   4 fixtures and 15 installed changelogs, GWO's 347 entries among them: with the stored
   version set to the second, third, or fourth entry's, wherever there is one, exactly
   the entries above it are marked.
-- **Where.** There is no badge on the tab: the changelogs are read only when the panel
-  first opens, so the tab cannot know.
 - **Look.** An outlined `NEW` beside the mod's name and beside an entry's label, in the
   name colour, so the contrast test covers it.
+
+## The tab's dot
+
+A dot on the CHANGELOGS tab says that a mod has changed since the player last opened the
+panel. The NEW badges then say which.
+
+![The main menu's tabs, with a dot at the top right of CHANGELOGS](tab-dot.png)
+
+- **What is stored.** `localStorage` key `com.pa.quitch.mod-changelogs.listed` holds, for
+  each mod with a changelog, its version when the panel last listed it. It is read as the
+  seen map is, so a garbage value counts as an empty map and shows no dot. Version 1.0.0
+  did not store it, so when it is missing the seen map stands in: a player who left a
+  card's NEW unopened there gets the dot once.
+- **When it shows.** When an enabled mod in the map is at another version in Community
+  Mods' list. Only mods with a changelog are in the map, so no changelog is read for it.
+  It is worked out as the menu loads and again each time that list is written.
+- **When it clears.** When the panel opens, before the changelogs are read: every enabled
+  mod in the map is stored at its current version. The cards keep their NEW until each is
+  opened. A mod that updates while the panel is open shows no dot.
+- **Which mods.** Each read adds the mods that have a card and are not in the map, and
+  takes out the enabled ones that have none, so a mod that stops shipping a changelog
+  does not show a dot for each update. A disabled mod stays, so an update to it shows when
+  it is enabled again. A mod installed since the panel last opened is not in the map, so
+  it shows no dot until the panel has listed it, and nor does any mod before the panel
+  first opens.
+- **Look.** An 8px circle above the label's last letter, in the stock tab's `#61e6ff`. It
+  is out of the flow, so the tab stays as wide as its label.
 
 ## Translations
 
@@ -247,7 +273,8 @@ binds them.
   reads `changelogs.css`, fails on any background or text colour that is not solid hex,
   and fails below 7:1 for any text colour against any background. The tab is the one
   exception: it keeps the stock tab look, so its rules may use only `transparent` and
-  the colours of the stock `.left-tab:hover`, and the test checks that. Current values,
+  the colours of the stock `.left-tab:hover`, and the test checks that. The tab's dot holds
+  no text, so its fill may be the stock tab's text colour. Current values,
   on the panel background, a hovered or pressed header, and code:
 
   | Use                          | Colour    | `#031820` | `#062633` | `#0a2f3d` |
@@ -266,6 +293,9 @@ binds them.
   that no key reaches. Each card and entry header
   is a `<button>` with `aria-expanded`, and each link is an `<a href>`, so Tab reaches
   them all in reading order.
+- **1.1.1 non-text content / 1.4.1 use of colour:** the tab's dot is a shape that comes and
+  goes, not a change of colour. It is a `role="img"` named with the translated NEW, so a
+  screen reader names the tab "CHANGELOGS NEW".
 - **2.4.7 / 2.4.13 focus:** stock removes every focus outline (`*:focus { outline: none }`
   in `global.css`). Inside the panel, a Tab or arrow key press shows a 2px `#61e6ff`
   outline on the focused button or link, and a mouse press hides it again, so mouse
@@ -347,3 +377,10 @@ Coherent:
     fit. `ModTranslations.registered()` shows the mod with every key added and none
     replaced. With a language not shipped, such as Swedish, the text stays in English,
     and the log has no line about a missing file of this mod.
+22. With no stored maps, the tab has no dot, and opening the panel stores the listed map.
+    With one mod's listed version changed, the dot shows as the menu loads, and no
+    changelog is read. Opening the panel clears it at once and leaves the card's NEW, and
+    it stays off after a reload. With only the seen map stored, a version that differs
+    there shows the dot. A garbage listed map shows none. A change to a mod's version in
+    Community Mods' list shows it while the panel is closed and not while it is open. The
+    tab is as wide with the dot as without it.
