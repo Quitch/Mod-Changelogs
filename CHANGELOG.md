@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## Unreleased
+## v1.1.0 - 2026-12-22
 
 - A dot on the CHANGELOGS tab shows that a mod has changed since you last opened it
 
