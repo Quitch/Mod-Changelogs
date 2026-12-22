@@ -160,6 +160,7 @@ export default defineConfig([
         engine: "readonly",
         modChangelogsLoad: "readonly",
         modChangelogsSeen: "readonly",
+        modChangelogsSources: "readonly",
         modChangelogsView: "readonly",
       },
     },

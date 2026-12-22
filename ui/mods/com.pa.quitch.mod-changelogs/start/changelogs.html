@@ -2,8 +2,18 @@
   class="left-tab btn_std_ix mod-changelogs-tab"
   role="button"
   tabindex="0"
-  data-bind="click: modChangelogs.toggle, event: { keydown: modChangelogs.tabKeydown, keyup: modChangelogs.tabKeyup, blur: modChangelogs.tabBlur }, click_sound: 'default', rollover_sound: 'default', css: { 'left-tab-active': modChangelogs.showing }, attr: { 'aria-pressed': modChangelogs.showing() ? 'true' : 'false' }, text: modChangelogs.text.tab"
-></div>
+  data-bind="click: modChangelogs.toggle, event: { keydown: modChangelogs.tabKeydown, keyup: modChangelogs.tabKeyup, blur: modChangelogs.tabBlur }, click_sound: 'default', rollover_sound: 'default', css: { 'left-tab-active': modChangelogs.showing }, attr: { 'aria-pressed': modChangelogs.showing() ? 'true' : 'false' }"
+>
+  <span class="mod-changelogs-tab-label"
+    ><span data-bind="text: modChangelogs.text.tab"></span
+    ><!-- ko if: modChangelogs.dot --><span
+      class="mod-changelogs-tab-dot"
+      role="img"
+      data-bind="attr: { 'aria-label': modChangelogs.text.badge }"
+    ></span
+    ><!-- /ko --></span
+  >
+</div>
 <div
   id="mod-changelogs"
   style="display: none"
