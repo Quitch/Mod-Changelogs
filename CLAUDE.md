@@ -27,7 +27,8 @@ Shipped `ui/**` runs in PA's CEF (Chromium 150): ES2026 and nothing later, which
 `eslint.config.mjs` enforces. A top-level `let`, `const` or `class` is banned, because
 every script in a scene shares one global scope and a name another script also
 declares is a SyntaxError. A parse error takes out the whole script, not the line.
-lodash is 3.9.3, so v4 names are absent. CSS is checked against `chrome 150` by
+Write new code with native JS, not lodash, which is 3.9.3, so v4 names are absent.
+CSS is checked against `chrome 150` by
 `stylelint.config.mjs`. Beat stock styles by specificity, not `!important`. The one
 exception is the header properties that Legion's and Bugs' menu themes mark `!important`
 (see `docs/design.md`).

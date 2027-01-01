@@ -44,47 +44,25 @@ export default defineConfig([
   },
   {
     // Shipped game code runs in PA's CEF (Chromium 150), which has all of ES2026.
-    // es-x has no restrict-to-es2026, so this bans what came after it instead.
+    // es-x has no restrict-to-es2026. restrict-to-es2025 gains each edition es-x
+    // adds after it, and esnext holds the rest, so ES2026 is switched back on.
     files: ["ui/**/*.js"],
     plugins: { "es-x": esX },
     rules: {
+      ...esX.configs["flat/restrict-to-es2025"].rules,
+      ...esX.configs["flat/restrict-to-es2025-intl-api"].rules,
       ...esX.configs["flat/no-new-in-esnext"].rules,
       ...esX.configs["flat/no-new-in-esnext-intl-api"].rules,
+      ...Object.fromEntries(
+        Object.keys({
+          ...esX.configs["flat/no-new-in-es2026"].rules,
+          ...esX.configs["flat/no-new-in-es2026-intl-api"].rules,
+        }).map((rule) => [rule, "off"])
+      ),
       // Scene scripts run in sloppy mode, where a function declared in a block
       // also replaces the enclosing function's variable of that name. ESLint
       // parses them as strict, so it cannot see that.
       "es-x/no-block-scoped-functions": "error",
-    },
-  },
-  {
-    // es-x 9.x still files these ES2026 features under esnext.
-    files: ["ui/**/*.js"],
-    rules: {
-      "es-x/no-array-fromasync": "off",
-      "es-x/no-error-iserror": "off",
-      "es-x/no-iterator-concat": "off",
-      "es-x/no-json-israwjson": "off",
-      "es-x/no-json-parse-reviver-context-parameter": "off",
-      "es-x/no-json-rawjson": "off",
-      "es-x/no-map-prototype-getorinsert": "off",
-      "es-x/no-map-prototype-getorinsertcomputed": "off",
-      "es-x/no-math-sumprecise": "off",
-      "es-x/no-uint8array-frombase64": "off",
-      "es-x/no-uint8array-fromhex": "off",
-      "es-x/no-uint8array-prototype-setfrombase64": "off",
-      "es-x/no-uint8array-prototype-setfromhex": "off",
-      "es-x/no-uint8array-prototype-tobase64": "off",
-      "es-x/no-uint8array-prototype-tohex": "off",
-      "es-x/no-weakmap-prototype-getorinsert": "off",
-      "es-x/no-weakmap-prototype-getorinsertcomputed": "off",
-      "es-x/no-intl-locale-prototype-firstdayofweek": "off",
-      "es-x/no-intl-locale-prototype-getcalendars": "off",
-      "es-x/no-intl-locale-prototype-getcollations": "off",
-      "es-x/no-intl-locale-prototype-gethourcycles": "off",
-      "es-x/no-intl-locale-prototype-getnumberingsystems": "off",
-      "es-x/no-intl-locale-prototype-gettextinfo": "off",
-      "es-x/no-intl-locale-prototype-gettimezones": "off",
-      "es-x/no-intl-locale-prototype-getweekinfo": "off",
     },
   },
   {

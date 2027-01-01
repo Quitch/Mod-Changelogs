@@ -319,7 +319,7 @@ to 1.1.0 were written for both. Where this document gives a reason or a measurem
 Chrome 40 or Coherent, it explains code from then; new code need not support either.
 
 - `eslint.config.mjs` bans everything after ES2026, the newest edition Chromium 150 runs
-  in full, with es-x's `no-new-in-esnext` rules, and `ecmaVersion: 2026` makes newer
+  in full, with `eslint-plugin-es-x`, and `ecmaVersion: 2026` makes newer
   syntax a parse error. It also bans a top-level `let`, `const`, or `class`: every script
   in a scene shares one global scope, so a name another script also declares is a
   SyntaxError.
