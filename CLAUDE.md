@@ -23,10 +23,12 @@ WCAG 2.2 AAA decisions. Read it before changing anything.
 
 ## Constraints
 
-Shipped `ui/**` must be ES5 / Chrome 40 safe: no `let`, arrow functions, template
-literals or `class`. A parse error takes out the whole script, not the line.
-`eslint.config.mjs` is the whitelist and is exhaustive — no entry means no. lodash is
-3.9.3, so v4 names are absent. CSS is checked against `chrome 40` by
+Shipped `ui/**` runs in PA's CEF (Chromium 150): ES2026 and nothing later, which
+`eslint.config.mjs` enforces. A top-level `let`, `const` or `class` is banned, because
+every script in a scene shares one global scope and a name another script also
+declares is a SyntaxError. A parse error takes out the whole script, not the line.
+Write new code with native JS, not lodash, which is 3.9.3, so v4 names are absent.
+CSS is checked against `chrome 150` by
 `stylelint.config.mjs`. Beat stock styles by specificity, not `!important`. The one
 exception is the header properties that Legion's and Bugs' menu themes mark `!important`
 (see `docs/design.md`).
