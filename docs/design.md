@@ -311,19 +311,22 @@ panel. The NEW badges then say which.
 - **3.1.5 reading level:** plain wording, wrapped in `loc("!LOC:…")` so Mod Translations
   can supply translations.
 
-## Tooling and the Chrome 40 constraint
+## Tooling and the Chromium 150 constraint
 
-PA renders its UI with CEF (Chromium 150) by default since build 124720, but Coherent UI
-on Chrome 40 is still selectable, and a parse error there takes out the whole script. So
-shipped JS is ES5 plus the few later features Chrome 40 has.
+PA renders its UI with CEF (Chromium 150), and a parse error takes out the whole script.
+Before build 124757 a player could still choose Coherent UI (Chrome 40), and versions up
+to 1.1.0 were written for both. Where this document gives a reason or a measurement for
+Chrome 40 or Coherent, it explains code from then; new code need not support either.
 
-- In `eslint.config.mjs`, `ecmaVersion` is a parser setting, not a claim about PA.
-  `es-x/restrict-to-es5` bans everything post-ES5, and a whitelist turns back on only
-  what Chrome 40 shipped. The inversion is deliberate: a feature missing from the list is
-  unavailable.
-- `stylelint.config.mjs` and `.browserslistrc` check CSS against `chrome 40`: the
+- `eslint.config.mjs` bans everything after ES2026, the newest edition Chromium 150 runs
+  in full, with es-x's `no-new-in-esnext` rules, and `ecmaVersion: 2026` makes newer
+  syntax a parse error. It also bans a top-level `let`, `const`, or `class`: every script
+  in a scene shares one global scope, so a name another script also declares is a
+  SyntaxError.
+- `stylelint.config.mjs` and `.browserslistrc` check CSS against `chrome 150`: the
   `stylelint-no-unsupported-browser-features` plugin checks each declaration, and
-  hand-written lists cover at-rules, selectors, and notation.
+  hand-written lists ban what Chromium 150 drops and caniuse does not track. The one
+  prefixed property and the one prefixed value written for Chrome 40 stay allowed.
 - Logic with no DOM or engine access goes in `*_core.js` files, which Node loads and the
   tests measure against an 80% line floor. The scene scripts are engine and DOM wiring
   that Node cannot load, so Sonar excludes them from coverage.
@@ -332,8 +335,7 @@ shipped JS is ES5 plus the few later features Chrome 40 has.
 
 ## Verification in game
 
-`npm run verify` cannot see the engine. In game, with the mod enabled, on CEF and on
-Coherent:
+`npm run verify` cannot see the engine. In game, with the mod enabled:
 
 1. The main menu shows NEWS, RANKINGS, and CHANGELOGS, and all three labels fit. With
    a fourth tab from another mod, all four labels still fit.
@@ -343,9 +345,7 @@ Coherent:
 4. Tab moves focus to CHANGELOGS, and Enter or Space opens and closes the panel. A held
    Enter toggles it once, and a held Space once, on release.
 5. The menu opens on NEWS after a restart, even when CHANGELOGS was last open.
-6. No new errors in the client log, including when the panel first opens. Coherent logs
-   an INFO line, "Could not recognize the mime type", for each `.md` it reads; that is
-   expected.
+6. No new errors in the client log, including when the panel first opens.
 7. The parser, run in the page on real changelogs read through `coui:`, gives the same
    entries and blocks as Node does on the same files.
 8. The first open shows "Reading changelogs...", then one card for each enabled mod with
@@ -356,7 +356,7 @@ Coherent:
     no card.
 11. A card opens and closes on a click, Enter, or Space, and so does each entry. An open
     entry shows its body: nested lists, numbered lists that start past 1, code, and
-    links, styled as in this document on both backends.
+    links, styled as in this document.
 12. A changelog with `<script>`, `<img onerror>`, or `data-bind` in it shows that text,
     adds no element, and runs nothing.
 13. A link opens in the player's browser, not in the menu.
